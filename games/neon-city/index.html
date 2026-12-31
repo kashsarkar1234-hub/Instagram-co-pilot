@@ -20,7 +20,7 @@
 <div class="card hide" id="upgradeCard"><div class="eyebrow">COMBAT AUGMENTATION</div><div class="title" style="font-size:34px">LEVEL UP<span> //</span></div><p class="desc">Choose one upgrade to survive the next sector.</p><div id="upgradeList" class="upgradeList"></div></div>
 <div class="card hide" id="endCard"><div class="eyebrow">SIGNAL LOST</div><div class="title">RUN<br><span>COMPLETE</span></div><p class="desc" id="endText"></p><button id="restart" class="primary">REDEPLOY</button><div class="small">TIP: KEEP MOVING. DASH THROUGH DANGER, NOT INTO IT.</div></div></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+const THREE = await import(location.protocol === 'file:' ? './three.module.js' : 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
 const $=id=>document.getElementById(id);
 let renderer,scene,camera,clock,player,playerRing,worldGroup,enemyGroup,bulletGroup,fxGroup;
 let running=false,paused=false,over=false,health=100,maxHealth=100,xp=0,xpNeed=8,level=1,kills=0,credits=0,wave=1,fireRate=.22,fireClock=0,dashClock=0,dashCooldown=0,invuln=0,spawnClock=0,bossSpawned=false,damage=16,moveX=0,moveZ=0,joystickPointer=null,fireHeld=false,lastFire=0,highScore=0;
