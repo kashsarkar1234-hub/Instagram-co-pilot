@@ -73,7 +73,8 @@ fun GrowthApp() {
     var hook by remember { mutableStateOf("Ruko… iska ending tumne expect nahi kiya hoga.") }
     var caption by remember { mutableStateOf("Har frame ke peeche ek kahani hai. 🎬 Tumhara favourite moment kaunsa tha?") }
     var imagePrompt by remember { mutableStateOf("cinematic portrait of a young Indian filmmaker on a film set, moody lighting, teal and amber, premium editorial photography") }
-    var imageQuality by remember { mutableStateOf("Fast") }
+    var imageQuality by remember { mutableStateOf("HD") }
+    var editStrength by remember { mutableFloatStateOf(0.28f) }
     var serverBaseUrl by remember { mutableStateOf("http://10.0.2.2:8000") }
     val context = LocalContext.current
     var imageStyle by remember { mutableStateOf("Realistic") }
@@ -253,7 +254,7 @@ fun GrowthApp() {
                             Spacer(Modifier.height(8.dp))
                             AsyncImage(model = selectedPhotoUri, contentDescription = "Selected reference photo", contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)))
-                            Text("Selected photo will be uploaded to your configured AI server for image-to-image editing.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                            Text("Face-preserving edit mode: keep identity, face shape, eyes, nose, mouth, skin tone and age consistent. Lower edit strength changes less; exact identity preservation is not guaranteed by the base model.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                             TextButton(onClick = { selectedPhotoUri = null }) { Text("Remove photo") }
                         }
                         Spacer(Modifier.height(14.dp))
@@ -262,6 +263,13 @@ fun GrowthApp() {
                         OutlinedTextField(value = imagePrompt, onValueChange = { imagePrompt = it }, modifier = Modifier.fillMaxWidth(), minLines = 4,
                             placeholder = { Text("e.g. photorealistic portrait, natural skin texture, 50mm lens, soft window light…") },
                             shape = RoundedCornerShape(14.dp), colors = fieldColors())
+                        Spacer(Modifier.height(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("FACE PRESERVATION", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, modifier = Modifier.weight(1f))
+                            Text(if (editStrength < 0.35f) "High" else if (editStrength < 0.60f) "Balanced" else "Creative", color = Purple, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Slider(value = editStrength, onValueChange = { editStrength = it }, valueRange = 0.20f..0.80f, steps = 5, colors = SliderDefaults.colors(thumbColor = Purple, activeTrackColor = Purple))
+                        Text("Lower = face/scene changes less • Higher = stronger transformation", color = Muted, fontSize = 11.sp)
                         Spacer(Modifier.height(12.dp))
                         Text("YOUR OWN AI SERVER", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                         Spacer(Modifier.height(7.dp))
@@ -320,7 +328,7 @@ fun GrowthApp() {
                                     imageLoading = true
                                     scope.launch {
                                         try {
-                                            val relative = withContext(Dispatchers.IO) { editPhotoOnServer(context, serverBaseUrl, source, editPrompt) }; imageUrl = serverBaseUrl.trimEnd('/') + relative
+                                            val relative = withContext(Dispatchers.IO) { editPhotoOnServer(context, serverBaseUrl, source, editPrompt, editStrength) }; imageUrl = serverBaseUrl.trimEnd('/') + relative
                                         } catch (e: Exception) {
                                             imageUrl = ""
                                             assistantReply = "Photo edit failed: " + (e.message ?: "Check server URL, model and server logs.")
@@ -360,7 +368,7 @@ fun GrowthApp() {
                             ResultCard("REALISTIC PHOTO TIP", "Describe the subject, environment, lens, lighting, framing and expression. Example: photorealistic cinematic portrait of an Indian filmmaker in a real film set, 50mm lens, natural skin texture, soft key light, subtle film grain.")
                         }
                         Spacer(Modifier.height(12.dp))
-                        Text("Image generation and editing are sent to your configured server. The server must be running a compatible Diffusers model; these image buttons do not call a third-party hosted inference API.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text("Best quality: choose HD and describe lighting, camera, composition and details. Your configured self-hosted server must be running. Face likeness depends on model/settings and is not guaranteed by standard SDXL img2img alone.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
                     "Insights" -> {
                         SectionTitle("Reel insights", "Enter your metrics for a quick engagement estimate.")
@@ -499,7 +507,7 @@ private suspend fun generateImageOnServer(base: String, prompt: String, dimensio
     } finally { connection.disconnect() }
 }
 
-private suspend fun editPhotoOnServer(context: Context, base: String, uri: Uri, prompt: String): String = withContext(Dispatchers.IO) {
+private suspend fun editPhotoOnServer(context: Context, base: String, uri: Uri, prompt: String, strength: Float): String = withContext(Dispatchers.IO) {
     val boundary = "GrowthAI-" + System.currentTimeMillis().toString()
     val connection = (URL(base.trimEnd('/') + "/v1/images/edits").openConnection() as HttpURLConnection).apply {
         requestMethod = "POST"; doOutput = true; connectTimeout = 20000; readTimeout = 600000
