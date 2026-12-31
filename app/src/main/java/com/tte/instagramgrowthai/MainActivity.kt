@@ -323,7 +323,7 @@ fun GrowthApp() {
                                             val relative = withContext(Dispatchers.IO) { editPhotoOnServer(context, serverBaseUrl, source, editPrompt) }; imageUrl = serverBaseUrl.trimEnd('/') + relative
                                         } catch (e: Exception) {
                                             imageUrl = ""
-                                            assistantReply = "Photo edit failed: " + (e.message ?: "Check API key, internet and provider access.")
+                                            assistantReply = "Photo edit failed: " + (e.message ?: "Check server URL, model and server logs.")
                                         } finally { imageLoading = false }
                                     }
                                 }
