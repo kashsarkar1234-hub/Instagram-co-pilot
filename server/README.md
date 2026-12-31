@@ -22,10 +22,14 @@ docker build -t instagram-growth-ai-server .
 docker run --gpus all -p 8000:8000 -v igai-model-cache:/root/.cache/huggingface -v igai-output:/app/output instagram-growth-ai-server
 ```
 
+## Self-hosted text model (Ollama)
+Install Ollama on the same server and download a model, for example `ollama pull llama3.2:3b`. Keep Ollama listening on `127.0.0.1:11434`; the FastAPI `/v1/chat` endpoint calls this local service, not a hosted inference provider. Set `OLLAMA_MODEL` to another model you have installed. The 3B model needs several GB of RAM; larger models need more.
+
 ## API
 - `POST /v1/images/generations` JSON: `{"prompt":"photorealistic cinematic portrait","width":768,"height":768,"steps":25,"seed":123}`
 - `POST /v1/images/edits` multipart fields: `image` file, `prompt` text, optional `strength` (0.15–0.9), `steps`.
 - Response: `{"url":"/files/<generated>.png","device":"cuda","model":"..." }`
+- `POST /v1/chat` JSON: `{"prompt":"Write 5 Hinglish reel hooks about filmmaking"}` (requires local Ollama)
 - `GET /health`
 
 ## Important security / deployment notes
