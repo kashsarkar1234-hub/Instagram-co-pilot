@@ -33,6 +33,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 private val Bg = Color(0xFF080A12)
 private val Panel = Color(0xFF131725)
@@ -66,6 +71,8 @@ fun GrowthApp() {
     var comments by remember { mutableStateOf("") }
     var saves by remember { mutableStateOf("") }
     var assistantQuestion by remember { mutableStateOf("") }
+    var aiBusy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var assistantReply by remember { mutableStateOf("Namaste creator! Apna goal batao. Main ideas, scripts, hooks aur content strategy plan karne mein help karunga.") }
 
     val v = views.toDoubleOrNull() ?: 0.0
@@ -186,6 +193,18 @@ fun GrowthApp() {
                             }
                             hook = if (language == "English") "I tried $t. The ending changed everything." else "Maine $t try kiya… lekin ending ne sab badal diya!"
                             caption = if (language == "English") "Small ideas. Big stories. 🎬 What would you try next? Save this for later." else "Chhote ideas, badi kahaniyan. 🎬 Tum kya try karoge? Save kar lo aur apna idea comment karo."
+                            scope.launch {
+                                aiBusy = true
+                                try {
+                                    val prompt = "You are a brilliant Instagram Reels creative director. Create a detailed, original, practical reel blueprint for niche=$niche, topic=$t, language=$language. Include a 0-2 second visual hook, beat-by-beat timeline, shot list, edit/sound design, emotional payoff, CTA, 3 alternative hooks, caption and 8 relevant hashtags. Be specific, not generic. Keep it creator-friendly and affordable. Format cleanly."
+                                    val result = askFreeAi(prompt)
+                                    idea = result
+                                    hook = result.substringAfter("HOOK:", result).take(220)
+                                    caption = result.substringAfter("CAPTION:", "Use the caption and CTA suggested in the blueprint above.")
+                                } catch (e: Exception) {
+                                    idea += "\\n\\nCloud AI unavailable right now. The offline starter plan is still usable; try again later."
+                                } finally { aiBusy = false }
+                            }
                         }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
@@ -321,19 +340,19 @@ fun GrowthApp() {
                         OutlinedTextField(value = assistantQuestion, onValueChange = { assistantQuestion = it }, placeholder = { Text("e.g. meri reel ke first 3 seconds improve karo") }, modifier = Modifier.fillMaxWidth(), minLines = 3, shape = RoundedCornerShape(16.dp), colors = fieldColors())
                         Spacer(Modifier.height(12.dp))
                         Button(onClick = {
-                            val q = assistantQuestion.lowercase()
-                            assistantReply = when {
-                                "script" in q || "story" in q -> "Story formula try karo: 1) relatable problem, 2) clear goal, 3) obstacle, 4) unexpected turn, 5) emotional ya funny payoff. Har scene ko story aage badhani chahiye. Apna topic bhejo toh specific outline bana sakte ho."
-                                "viral" in q || "views" in q -> "Viral hone ki guarantee koi nahi de sakta. First 1–2 seconds mein visual ya question se curiosity banao, pauses hatao, subtitles readable rakho aur payoff jaldi do. Retention aur shares ko views ke saath compare karo."
-                                "caption" in q || "hashtag" in q -> "Caption formula: curiosity + context + ek simple question. Sirf relevant hashtags use karo; caption ko audience ke liye likho, algorithm ke liye keyword stuffing mat karo."
-                                "time" in q || "upload" in q -> "Ek upload time ko 2 hafton tak test karo aur results compare karo. Agar Instagram Insights available hain toh followers ke active hours dekho. Timing se zyada content ka opening aur retention matter kar sakta hai."
-                                "camera" in q || "cinematic" in q -> "Cinematic reel ke liye foreground/background layers banao, light ko subject ke side par rakho, slow intentional camera movement use karo aur edit mein sound design add karo. Har shot ka purpose hona chahiye."
-                                else -> "Pehle goal define karo: reach, followers, saves ya storytelling? Ek reel mein ek idea rakho, opening ko strong banao, visual proof dikhao aur end mein natural CTA do. Main local demo rules use kar raha hoon—ye live cloud AI model se connected nahi hai."
+                            val question = assistantQuestion.trim()
+                            if (question.isNotBlank()) scope.launch {
+                                aiBusy = true
+                                try {
+                                    assistantReply = askFreeAi("You are Instagram Growth AI, an expert Hindi/Hinglish creator strategist and short-film storyteller. Answer in practical Hinglish unless the user asks otherwise. Give specific steps, examples, hooks, content ideas and honest caveats; never promise virality. User asks: " + question)
+                                } catch (e: Exception) {
+                                    assistantReply = "Free cloud AI is temporarily unavailable. Check your internet and try again. Tip: start with a clear goal, a strong first 2 seconds, a visible payoff, and a relevant CTA."
+                                } finally { aiBusy = false }
                             }
                         }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
                             Icon(Icons.Default.Chat, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Ask creator coach")
+                            Text(if (aiBusy) "Thinking…" else "Ask powerful AI coach")
                         }
                         Spacer(Modifier.height(14.dp))
                         Text("This coach uses built-in guidance and is not yet connected to a large cloud AI model or voice input/output.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
@@ -406,3 +425,21 @@ fun GrowthApp() {
     focusedBorderColor = Purple, unfocusedBorderColor = Color(0xFF34394A),
     focusedLabelColor = Purple, cursorColor = Purple
 )
+
+private suspend fun askFreeAi(prompt: String): String = withContext(Dispatchers.IO) {
+    val url = URL("https://text.pollinations.ai/" + Uri.encode(prompt) + "?model=openai&seed=42")
+    val connection = (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 15000
+        readTimeout = 60000
+        setRequestProperty("Accept", "text/plain")
+        setRequestProperty("User-Agent", "InstagramGrowthAI/1.1 Android")
+    }
+    try {
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty().trim()
+        if (code !in 200..299 || body.isBlank()) throw IllegalStateException("Free AI provider returned HTTP $code")
+        body.take(12000)
+    } finally { connection.disconnect() }
+}
