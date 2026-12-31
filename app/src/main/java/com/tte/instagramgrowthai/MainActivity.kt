@@ -65,6 +65,7 @@ fun GrowthApp() {
     var hook by remember { mutableStateOf("Ruko… iska ending tumne expect nahi kiya hoga.") }
     var caption by remember { mutableStateOf("Har frame ke peeche ek kahani hai. 🎬 Tumhara favourite moment kaunsa tha?") }
     var imagePrompt by remember { mutableStateOf("cinematic portrait of a young Indian filmmaker on a film set, moody lighting, teal and amber, premium editorial photography") }
+    var imageQuality by remember { mutableStateOf("Fast") }
     var imageUrl by remember { mutableStateOf("") }
     var imageLoading by remember { mutableStateOf(false) }
     var views by remember { mutableStateOf("") }
@@ -234,6 +235,13 @@ fun GrowthApp() {
                                 Spacer(Modifier.height(8.dp))
                                 OutlinedTextField(value = imagePrompt, onValueChange = { imagePrompt = it }, modifier = Modifier.fillMaxWidth(), minLines = 4, placeholder = { Text("Describe the image you want…") }, shape = RoundedCornerShape(14.dp), colors = fieldColors())
                                 Spacer(Modifier.height(12.dp))
+                                Text("GENERATION SPEED", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                                Spacer(Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(selected = imageQuality == "Fast", onClick = { imageQuality = "Fast" }, label = { Text("Fast · 768px") })
+                                    FilterChip(selected = imageQuality == "HD", onClick = { imageQuality = "HD" }, label = { Text("HD · 1024px") })
+                                }
+                                Spacer(Modifier.height(10.dp))
                                 Text("STYLE PRESETS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                                 Spacer(Modifier.height(8.dp))
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -255,7 +263,10 @@ fun GrowthApp() {
                                         val p = imagePrompt.trim()
                                         if (p.isNotBlank()) {
                                             imageLoading = true
-                                            imageUrl = "https://image.pollinations.ai/prompt/" + Uri.encode(p) + "?width=768&height=1024&nologo=true&seed=" + System.currentTimeMillis().toString().takeLast(6)
+                                            val width = if (imageQuality == "HD") 1024 else 768
+                                            val height = 1024
+                                            val enhancedPrompt = p + ", professional image composition, coherent anatomy, detailed textures, cinematic lighting, high quality, no watermark"
+                                            imageUrl = "https://image.pollinations.ai/prompt/" + Uri.encode(enhancedPrompt) + "?width=" + width + "&height=" + height + "&model=flux&nologo=true&seed=" + System.currentTimeMillis().toString().takeLast(6)
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth(),
@@ -319,12 +330,21 @@ fun GrowthApp() {
                             colors = fieldColors()
                         )
                         Spacer(Modifier.height(12.dp))
+                        Text("GENERATION SPEED", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = imageQuality == "Fast", onClick = { imageQuality = "Fast" }, label = { Text("Fast · 768px") })
+                            FilterChip(selected = imageQuality == "HD", onClick = { imageQuality = "HD" }, label = { Text("HD · 1024px") })
+                        }
+                        Spacer(Modifier.height(12.dp))
                         Button(
                             onClick = {
                                 val prompt = imagePrompt.trim()
                                 if (prompt.isNotBlank()) {
                                     imageLoading = true
-                                    imageUrl = "https://image.pollinations.ai/prompt/" + Uri.encode(prompt + ", premium cinematic composition, detailed lighting, high quality, no text") + "?width=1024&height=1024&model=flux&nologo=true&seed=" + System.currentTimeMillis()
+                                    val dimension = if (imageQuality == "HD") 1024 else 768
+                                    val enhancedPrompt = prompt + ", premium cinematic composition, detailed lighting, realistic textures, coherent anatomy, high quality, no text, no watermark"
+                                    imageUrl = "https://image.pollinations.ai/prompt/" + Uri.encode(enhancedPrompt) + "?width=" + dimension + "&height=" + dimension + "&model=flux&nologo=true&seed=" + System.currentTimeMillis()
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -400,7 +420,7 @@ fun GrowthApp() {
                             if (question.isNotBlank()) scope.launch {
                                 aiBusy = true
                                 try {
-                                    assistantReply = askFreeAi("You are Instagram Growth AI, an expert Hindi/Hinglish creator strategist and short-film storyteller. Answer in practical Hinglish unless the user asks otherwise. Give specific steps, examples, hooks, content ideas and honest caveats; never promise virality. User asks: " + question)
+                                    assistantReply = askFreeAi("You are Instagram Growth AI, a high-quality Hindi/Hinglish creator strategist, short-film writer and reel analyst. Answer in practical Hinglish unless asked otherwise. Give tailored, immediately usable steps, strong examples, hook options, shot/edit suggestions and a short action plan. Avoid generic filler, explain assumptions, never promise virality, and keep answers easy to scan. User asks: " + question)
                                 } catch (e: Exception) {
                                     assistantReply = "Free cloud AI is temporarily unavailable. Check your internet and try again. Tip: start with a clear goal, a strong first 2 seconds, a visible payoff, and a relevant CTA."
                                 } finally { aiBusy = false }
