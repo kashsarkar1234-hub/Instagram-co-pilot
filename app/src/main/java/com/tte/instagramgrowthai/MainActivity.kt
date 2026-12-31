@@ -409,9 +409,9 @@ fun GrowthApp() {
                             if (question.isNotBlank()) scope.launch {
                                 aiBusy = true
                                 try {
-                                    assistantReply = askFreeAi("You are Instagram Growth AI, a high-quality Hindi/Hinglish creator strategist, short-film writer and reel analyst. Answer in practical Hinglish unless asked otherwise. Give tailored, immediately usable steps, strong examples, hook options, shot/edit suggestions and a short action plan. Avoid generic filler, explain assumptions, never promise virality, and keep answers easy to scan. User asks: " + question)
+                                    assistantReply = askServerAi(serverBaseUrl, "You are Instagram Growth AI, a high-quality Hindi/Hinglish creator strategist, short-film writer and reel analyst. Answer in practical Hinglish unless asked otherwise. Give tailored, immediately usable steps, strong examples, hook options, shot/edit suggestions and a short action plan. Avoid generic filler, explain assumptions, never promise virality, and keep answers easy to scan. User asks: " + question)
                                 } catch (e: Exception) {
-                                    assistantReply = "Free cloud AI is temporarily unavailable. Check your internet and try again. Tip: start with a clear goal, a strong first 2 seconds, a visible payoff, and a relevant CTA."
+                                    assistantReply = "Your AI server is unavailable. Check the server URL and make sure the AI server is running. Tip: start with a clear goal, a strong first 2 seconds, a visible payoff, and a relevant CTA."
                                 } finally { aiBusy = false }
                             }
                         }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
