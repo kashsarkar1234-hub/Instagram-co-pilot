@@ -321,39 +321,50 @@ fun GrowthApp() {
                         Button(onClick = {
                             val p = imagePrompt.trim()
                             if (p.isNotBlank()) {
-                                imageError = ""; imageSaveMessage = ""; imageLoading = true
-                                val baseDimension = if (imageQuality == "HD") 1024 else 768
-                                val (imageWidth, imageHeight) = when (imageAspect) {
-                                    "4:5 Portrait" -> if (baseDimension == 1024) 819 to 1024 else 614 to 768
-                                    "9:16 Story" -> if (baseDimension == 1024) 576 to 1024 else 512 to 910
-                                    "16:9 Wide" -> if (baseDimension == 1024) 1024 to 576 else 768 to 432
-                                    else -> baseDimension to baseDimension
-                                }
-                                val stylePrompt = when (imageStyle) {
-                                    "Realistic" -> "photorealistic real-world photography, natural skin pores and texture, physically accurate lighting, realistic lens depth of field, lifelike details, "
-                                    "Cinematic" -> "cinematic live-action film still, anamorphic lens, dramatic practical lighting, "
-                                    "Anime" -> "high-quality anime illustration, expressive composition, "
-                                    "Film poster" -> "premium cinematic film poster composition, dramatic key art, no typography, "
-                                    else -> "dark psychological mystery atmosphere, deep shadows, volumetric light, "
-                                }
-                                val enhancedPrompt = stylePrompt + p + ", professional composition, coherent anatomy, detailed textures, high quality, no watermark"
-                                scope.launch {
-                                    try {
-                                        val generatedUrl = withContext(Dispatchers.IO) {
-                                            if (serverBaseUrl.isBlank()) buildAutomaticImageUrl(enhancedPrompt, imageWidth, imageHeight)
-                                            else generateImageOnServer(serverBaseUrl, enhancedPrompt, imageWidth, imageHeight)
-                                        }
-                                        imageUrl = if (serverBaseUrl.isBlank()) generatedUrl else resolveServerImageUrl(serverBaseUrl, generatedUrl)
-                                    } catch (e: Exception) {
-                                        imageError = "Image generation failed: " + (e.message ?: "Check your internet connection or custom server.")
-                                    } finally { imageLoading = false }
+                                imageError = ""; imageSaveMessage = ""
+                                val source = selectedPhotoUri
+                                if (source != null && serverBaseUrl.isBlank()) {
+                                    imageError = "Photo editing needs an image-editing AI server. Add your server URL below, or remove the selected photo to generate a new image online."
+                                } else {
+                                    imageLoading = true
+                                    val baseDimension = if (imageQuality == "HD") 1024 else 768
+                                    val (imageWidth, imageHeight) = when (imageAspect) {
+                                        "4:5 Portrait" -> if (baseDimension == 1024) 819 to 1024 else 614 to 768
+                                        "9:16 Story" -> if (baseDimension == 1024) 576 to 1024 else 512 to 910
+                                        "16:9 Wide" -> if (baseDimension == 1024) 1024 to 576 else 768 to 432
+                                        else -> baseDimension to baseDimension
+                                    }
+                                    val stylePrompt = when (imageStyle) {
+                                        "Realistic" -> "photorealistic real-world photography, natural skin pores and texture, physically accurate lighting, realistic lens depth of field, lifelike details, "
+                                        "Cinematic" -> "cinematic live-action film still, anamorphic lens, dramatic practical lighting, "
+                                        "Anime" -> "high-quality anime illustration, expressive composition, "
+                                        "Film poster" -> "premium cinematic film poster composition, dramatic key art, no typography, "
+                                        else -> "dark psychological mystery atmosphere, deep shadows, volumetric light, "
+                                    }
+                                    val enhancedPrompt = stylePrompt + p + ", professional composition, coherent anatomy, detailed textures, high quality, no watermark"
+                                    scope.launch {
+                                        try {
+                                            if (source != null) {
+                                                val editedUrl = withContext(Dispatchers.IO) { editPhotoOnServer(context, serverBaseUrl, source, enhancedPrompt, editStrength) }
+                                                imageUrl = resolveServerImageUrl(serverBaseUrl, editedUrl)
+                                            } else {
+                                                val generatedUrl = withContext(Dispatchers.IO) {
+                                                    if (serverBaseUrl.isBlank()) buildAutomaticImageUrl(enhancedPrompt, imageWidth, imageHeight)
+                                                    else generateImageOnServer(serverBaseUrl, enhancedPrompt, imageWidth, imageHeight)
+                                                }
+                                                imageUrl = if (serverBaseUrl.isBlank()) generatedUrl else resolveServerImageUrl(serverBaseUrl, generatedUrl)
+                                            }
+                                        } catch (e: Exception) {
+                                            imageError = (if (source != null) "Photo editing failed: " else "Image generation failed: ") + (e.message ?: "Check your internet connection or custom server.")
+                                        } finally { imageLoading = false }
+                                    }
                                 }
                             }
                         }, modifier = Modifier.fillMaxWidth(), enabled = imagePrompt.isNotBlank() && !imageLoading,
                             shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text(if (imageLoading) "Generating…" else if (serverBaseUrl.isBlank()) "Generate image online" else "Generate image")
+                            Text(if (imageLoading) "Working…" else if (selectedPhotoUri != null) "Edit uploaded photo" else if (serverBaseUrl.isBlank()) "Generate image online" else "Generate image")
                         }
                         Spacer(Modifier.height(10.dp))
                         Button(
