@@ -89,6 +89,8 @@ fun GrowthApp() {
     var imageError by remember { mutableStateOf("") }
     var imageSaving by remember { mutableStateOf(false) }
     var imageSaveMessage by remember { mutableStateOf("") }
+    var serverStatus by remember { mutableStateOf("Server not checked") }
+    var imagePreviewError by remember { mutableStateOf("") }
     var views by remember { mutableStateOf("") }
     var likes by remember { mutableStateOf("") }
     var comments by remember { mutableStateOf("") }
@@ -282,6 +284,14 @@ fun GrowthApp() {
                         Spacer(Modifier.height(7.dp))
                         OutlinedTextField(value = serverBaseUrl, onValueChange = { serverBaseUrl = it.trim().trimEnd('/') }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("http://YOUR-PC-LAN-IP:8000") }, shape = RoundedCornerShape(14.dp), colors = fieldColors())
                         Text("Required: run the AI server on a GPU computer, then enter its reachable LAN IP or HTTPS URL here. 10.0.2.2 works only from an Android emulator, not a normal phone. Image AI is not bundled inside this APK.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        OutlinedButton(onClick = {
+                            if (serverBaseUrl.isBlank()) serverStatus = "Enter server URL first, e.g. http://192.168.1.5:8000"
+                            else {
+                                serverStatus = "Checking server…"
+                                scope.launch { serverStatus = try { checkImageServer(serverBaseUrl) } catch (e: Exception) { "Server check failed: " + (e.message ?: "Check URL, network and server logs.") } }
+                            }
+                        }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Test AI server connection") }
+                        Text(serverStatus, color = if (serverStatus.startsWith("Connected")) Color(0xFF83E0B2) else Muted, fontSize = 11.sp, lineHeight = 16.sp)
                         Spacer(Modifier.height(12.dp))
                         Text("IMAGE STYLE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                         Spacer(Modifier.height(8.dp))
@@ -313,8 +323,8 @@ fun GrowthApp() {
                                 val enhancedPrompt = stylePrompt + p + ", professional composition, coherent anatomy, detailed textures, high quality, no watermark"
                                 scope.launch {
                                     try {
-                                        val relative = withContext(Dispatchers.IO) { generateImageOnServer(serverBaseUrl, enhancedPrompt, dimension) }
-                                        imageUrl = serverBaseUrl.trimEnd('/') + relative
+                                        val generatedUrl = withContext(Dispatchers.IO) { generateImageOnServer(serverBaseUrl, enhancedPrompt, dimension) }
+                                        imageUrl = resolveServerImageUrl(serverBaseUrl, generatedUrl)
                                     } catch (e: Exception) {
                                         imageError = "Image generation failed: " + (e.message ?: "Check server URL and server logs.")
                                     } finally { imageLoading = false }
@@ -335,7 +345,8 @@ fun GrowthApp() {
                                     imageError = ""; imageSaveMessage = ""; imageLoading = true
                                     scope.launch {
                                         try {
-                                            val relative = withContext(Dispatchers.IO) { editPhotoOnServer(context, serverBaseUrl, source, editPrompt, editStrength) }; imageUrl = serverBaseUrl.trimEnd('/') + relative
+                                            val generatedUrl = withContext(Dispatchers.IO) { editPhotoOnServer(context, serverBaseUrl, source, editPrompt, editStrength) }
+                                            imageUrl = resolveServerImageUrl(serverBaseUrl, generatedUrl)
                                         } catch (e: Exception) {
                                             imageUrl = ""
                                             imageError = "Photo edit failed: " + (e.message ?: "Check server URL, model and server logs.")
@@ -360,7 +371,8 @@ fun GrowthApp() {
                             Spacer(Modifier.height(8.dp))
                             AsyncImage(model = imageUrl, contentDescription = "AI generated image", contentScale = ContentScale.Fit,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 500.dp).clip(RoundedCornerShape(20.dp)),
-                                onLoading = { imageLoading = true }, onSuccess = { imageLoading = false }, onError = { imageLoading = false })
+                                onLoading = { imageLoading = true; imagePreviewError = "" }, onSuccess = { imageLoading = false; imagePreviewError = "" }, onError = { imageLoading = false; imagePreviewError = "Could not load generated image from $imageUrl. Check server /files access and phone network." })
+                            if (imagePreviewError.isNotBlank()) ResultCard("PREVIEW ERROR", imagePreviewError)
                             if (imageLoading) {
                                 Spacer(Modifier.height(10.dp))
                                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Purple)
@@ -532,6 +544,25 @@ private suspend fun saveGeneratedImage(context: Context, imageUrl: String): Stri
         bitmap.recycle()
         "Saved to Gallery → Pictures/InstagramGrowthAI"
     } finally { connection.disconnect() }
+}
+
+private suspend fun checkImageServer(base: String): String = withContext(Dispatchers.IO) {
+    val cleanBase = base.trim().trimEnd('/')
+    val connection = (URL(cleanBase + "/health").openConnection() as HttpURLConnection).apply { requestMethod = "GET"; connectTimeout = 8000; readTimeout = 10000 }
+    try {
+        val code = connection.responseCode
+        val body = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) throw IllegalStateException("HTTP $code: " + body.take(200))
+        val json = JSONObject(body)
+        "Connected • device=" + json.optString("device", "unknown") + " • model loaded=" + json.optBoolean("model_loaded", false) + " • " + json.optString("model_id", "model not reported")
+    } finally { connection.disconnect() }
+}
+
+private fun resolveServerImageUrl(base: String, returnedUrl: String): String {
+    val cleanBase = base.trim().trimEnd('/')
+    if (returnedUrl.startsWith("https://") || returnedUrl.startsWith("http://")) return returnedUrl
+    if (!returnedUrl.startsWith("/")) throw IllegalStateException("Server returned an invalid image URL: " + returnedUrl.take(160))
+    return cleanBase + returnedUrl
 }
 
 private suspend fun generateImageOnServer(base: String, prompt: String, dimension: Int): String = withContext(Dispatchers.IO) {
