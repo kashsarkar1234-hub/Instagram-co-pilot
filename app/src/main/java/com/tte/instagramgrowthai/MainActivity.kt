@@ -2,6 +2,10 @@ package com.tte.instagramgrowthai
 
 import android.net.Uri
 import android.content.Context
+import android.content.ContentValues
+import android.graphics.BitmapFactory
+import android.os.Build
+import android.provider.MediaStore
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -75,13 +79,16 @@ fun GrowthApp() {
     var imagePrompt by remember { mutableStateOf("cinematic portrait of a young Indian filmmaker on a film set, moody lighting, teal and amber, premium editorial photography") }
     var imageQuality by remember { mutableStateOf("HD") }
     var editStrength by remember { mutableFloatStateOf(0.28f) }
-    var serverBaseUrl by remember { mutableStateOf("http://10.0.2.2:8000") }
+    var serverBaseUrl by remember { mutableStateOf("") }
     val context = LocalContext.current
     var imageStyle by remember { mutableStateOf("Realistic") }
     var selectedPhotoUri by remember { mutableStateOf<Uri?>(null) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> selectedPhotoUri = uri }
     var imageUrl by remember { mutableStateOf("") }
     var imageLoading by remember { mutableStateOf(false) }
+    var imageError by remember { mutableStateOf("") }
+    var imageSaving by remember { mutableStateOf(false) }
+    var imageSaveMessage by remember { mutableStateOf("") }
     var views by remember { mutableStateOf("") }
     var likes by remember { mutableStateOf("") }
     var comments by remember { mutableStateOf("") }
@@ -273,8 +280,8 @@ fun GrowthApp() {
                         Spacer(Modifier.height(12.dp))
                         Text("YOUR OWN AI SERVER", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                         Spacer(Modifier.height(7.dp))
-                        OutlinedTextField(value = serverBaseUrl, onValueChange = { serverBaseUrl = it.trim().trimEnd('/') }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("http://192.168.1.10:8000") }, shape = RoundedCornerShape(14.dp), colors = fieldColors())
-                        Text("Use your own GPU server address. Android emulator default is 10.0.2.2; on a physical phone use your server computer's LAN IP or HTTPS domain. Do not expose an unauthenticated server publicly.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        OutlinedTextField(value = serverBaseUrl, onValueChange = { serverBaseUrl = it.trim().trimEnd('/') }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("http://YOUR-PC-LAN-IP:8000") }, shape = RoundedCornerShape(14.dp), colors = fieldColors())
+                        Text("Required: run the AI server on a GPU computer, then enter its reachable LAN IP or HTTPS URL here. 10.0.2.2 works only from an Android emulator, not a normal phone. Image AI is not bundled inside this APK.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                         Spacer(Modifier.height(12.dp))
                         Text("IMAGE STYLE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                         Spacer(Modifier.height(8.dp))
@@ -294,7 +301,7 @@ fun GrowthApp() {
                         Button(onClick = {
                             val p = imagePrompt.trim()
                             if (p.isNotBlank() && serverBaseUrl.isNotBlank()) {
-                                imageLoading = true
+                                imageError = ""; imageSaveMessage = ""; imageLoading = true
                                 val dimension = if (imageQuality == "HD") 1024 else 768
                                 val stylePrompt = when (imageStyle) {
                                     "Realistic" -> "photorealistic real-world photography, natural skin pores and texture, physically accurate lighting, realistic lens depth of field, lifelike details, "
@@ -309,7 +316,7 @@ fun GrowthApp() {
                                         val relative = withContext(Dispatchers.IO) { generateImageOnServer(serverBaseUrl, enhancedPrompt, dimension) }
                                         imageUrl = serverBaseUrl.trimEnd('/') + relative
                                     } catch (e: Exception) {
-                                        assistantReply = "Image generation failed: " + (e.message ?: "Check server URL and server logs.")
+                                        imageError = "Image generation failed: " + (e.message ?: "Check server URL and server logs.")
                                     } finally { imageLoading = false }
                                 }
                             }
@@ -325,13 +332,13 @@ fun GrowthApp() {
                                 val source = selectedPhotoUri
                                 val editPrompt = imagePrompt.trim()
                                 if (source != null && serverBaseUrl.isNotBlank() && editPrompt.isNotBlank()) {
-                                    imageLoading = true
+                                    imageError = ""; imageSaveMessage = ""; imageLoading = true
                                     scope.launch {
                                         try {
                                             val relative = withContext(Dispatchers.IO) { editPhotoOnServer(context, serverBaseUrl, source, editPrompt, editStrength) }; imageUrl = serverBaseUrl.trimEnd('/') + relative
                                         } catch (e: Exception) {
                                             imageUrl = ""
-                                            assistantReply = "Photo edit failed: " + (e.message ?: "Check server URL, model and server logs.")
+                                            imageError = "Photo edit failed: " + (e.message ?: "Check server URL, model and server logs.")
                                         } finally { imageLoading = false }
                                     }
                                 }
@@ -346,6 +353,8 @@ fun GrowthApp() {
                             Text(if (imageLoading) "Editing photo…" else "Edit uploaded photo")
                         }
                         Spacer(Modifier.height(16.dp))
+                        if (imageError.isNotBlank()) ResultCard("IMAGE ERROR", imageError)
+                        if (imageSaveMessage.isNotBlank()) ResultCard("SAVE STATUS", imageSaveMessage)
                         if (imageUrl.isNotBlank()) {
                             Text("GENERATED IMAGE", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(8.dp))
@@ -358,7 +367,18 @@ fun GrowthApp() {
                                 Text("Generating/loading image… provider speed varies.", color = Muted, fontSize = 12.sp)
                             } else {
                                 Spacer(Modifier.height(10.dp))
-                                OutlinedButton(onClick = { imageUrl = ""; imageLoading = false }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                                Button(onClick = {
+                                    imageSaving = true; imageSaveMessage = ""
+                                    scope.launch {
+                                        try { imageSaveMessage = saveGeneratedImage(context, imageUrl) }
+                                        catch (e: Exception) { imageSaveMessage = "Could not save image: " + (e.message ?: "Unknown error") }
+                                        finally { imageSaving = false }
+                                    }
+                                }, enabled = !imageSaving, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                                    Text(if (imageSaving) "Saving to Gallery…" else "Save image to phone Gallery")
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                OutlinedButton(onClick = { imageUrl = ""; imageLoading = false; imageError = ""; imageSaveMessage = "" }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                                     Icon(Icons.Default.Refresh, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
                                     Text("Clear and create another")
@@ -491,6 +511,28 @@ fun GrowthApp() {
     focusedLabelColor = Purple, cursorColor = Purple
 )
 
+
+
+private suspend fun saveGeneratedImage(context: Context, imageUrl: String): String = withContext(Dispatchers.IO) {
+    val connection = (URL(imageUrl).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"; connectTimeout = 15000; readTimeout = 120000
+    }
+    try {
+        if (connection.responseCode !in 200..299) throw IllegalStateException("HTTP ${connection.responseCode}. Check that the server URL is reachable from this phone.")
+        val bitmap = connection.inputStream.use { BitmapFactory.decodeStream(it) } ?: throw IllegalStateException("The server response was not a readable image.")
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "InstagramGrowthAI_${System.currentTimeMillis()}.jpg")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/InstagramGrowthAI")
+        }
+        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: throw IllegalStateException("Could not create a Gallery item.")
+        context.contentResolver.openOutputStream(uri)?.use { out ->
+            if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, out)) throw IllegalStateException("Image compression failed.")
+        } ?: throw IllegalStateException("Could not open Gallery output.")
+        bitmap.recycle()
+        "Saved to Gallery → Pictures/InstagramGrowthAI"
+    } finally { connection.disconnect() }
+}
 
 private suspend fun generateImageOnServer(base: String, prompt: String, dimension: Int): String = withContext(Dispatchers.IO) {
     val connection = (URL(base.trimEnd('/') + "/v1/images/generations").openConnection() as HttpURLConnection).apply {
