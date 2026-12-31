@@ -516,7 +516,10 @@ private suspend fun editPhotoOnServer(context: Context, base: String, uri: Uri, 
     try {
         DataOutputStream(connection.outputStream).use { out ->
             out.writeBytes("--$boundary\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n")
-            out.write(prompt.toByteArray(Charsets.UTF_8)); out.writeBytes("\r\n")
+            val identityPrompt = "Edit only requested elements. Preserve the original person identity and face: same face geometry, eyes, nose, lips, skin tone, age, hairstyle and expression. Keep unrequested areas unchanged. Requested edit: " + prompt
+            out.write(identityPrompt.toByteArray(Charsets.UTF_8)); out.writeBytes("\r\n")
+            out.writeBytes("--$boundary\r\nContent-Disposition: form-data; name=\"strength\"\r\n\r\n")
+            out.write(strength.toString().toByteArray(Charsets.UTF_8)); out.writeBytes("\r\n")
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
             val ext = mime.substringAfter("/", "jpeg").replace(Regex("[^A-Za-z0-9]"), "").ifBlank { "jpg" }
             out.writeBytes("--$boundary\r\nContent-Disposition: form-data; name=\"image\"; filename=\"source.$ext\"\r\nContent-Type: $mime\r\n\r\n")
