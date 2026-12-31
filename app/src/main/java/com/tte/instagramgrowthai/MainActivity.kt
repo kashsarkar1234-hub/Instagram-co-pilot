@@ -93,8 +93,7 @@ fun GrowthApp() {
                     Column {
                         Text("GROW WITH A PLAN", color = Color(0xFFD3C8FF), fontSize = 11.sp, letterSpacing = 1.5.sp)
                         Spacer(Modifier.height(8.dp))
-                        Text("Make every reel
-count. ✨", fontSize = 29.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 34.sp)
+                        Text("Make every reel\\ncount. ✨", fontSize = 29.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 34.sp)
                         Spacer(Modifier.height(8.dp))
                         Text("Ideas, scroll-stopping hooks and simple performance insights—in one creator workspace.", color = Color(0xFFD0CCDE), fontSize = 13.sp)
                     }
