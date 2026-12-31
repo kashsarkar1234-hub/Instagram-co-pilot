@@ -22,11 +22,12 @@ A neon-styled 2D top-down action-survival game. The project uses HTML5 Canvas an
 ## Current gameplay
 
 - Neon city map with camera follow and glowing visual effects
-- Multiple enemy types and progressively harder sectors
+- Multiple enemy types, progressively harder sectors and a Warden boss fight every fifth sector
 - Auto-targeting when not aiming with the mouse
 - Shooting, health, dash, XP, credits, level-ups and energy drops
 - Responsive touch controls for phones
 - PWA manifest, app icon and service-worker cache for offline launch
+- Best-kill score saved locally in the browser when storage is available
 
 ## Deploy with GitHub Pages
 
