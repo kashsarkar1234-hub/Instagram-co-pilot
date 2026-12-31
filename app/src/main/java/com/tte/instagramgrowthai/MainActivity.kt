@@ -78,6 +78,7 @@ fun GrowthApp() {
     var caption by remember { mutableStateOf("Har frame ke peeche ek kahani hai. 🎬 Tumhara favourite moment kaunsa tha?") }
     var imagePrompt by remember { mutableStateOf("cinematic portrait of a young Indian filmmaker on a film set, moody lighting, teal and amber, premium editorial photography") }
     var imageQuality by remember { mutableStateOf("HD") }
+    var imageAspect by remember { mutableStateOf("4:5 Portrait") }
     var editStrength by remember { mutableFloatStateOf(0.28f) }
     var serverBaseUrl by remember { mutableStateOf("") }
     val context = LocalContext.current
@@ -301,6 +302,14 @@ fun GrowthApp() {
                             }
                         }
                         Spacer(Modifier.height(12.dp))
+                        Text("CANVAS RATIO", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                            listOf("1:1 Square", "4:5 Portrait", "9:16 Story", "16:9 Wide").forEach { ratio ->
+                                FilterChip(selected = imageAspect == ratio, onClick = { imageAspect = ratio }, label = { Text(ratio) })
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
                         Text("RESOLUTION", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -312,7 +321,13 @@ fun GrowthApp() {
                             val p = imagePrompt.trim()
                             if (p.isNotBlank() && serverBaseUrl.isNotBlank()) {
                                 imageError = ""; imageSaveMessage = ""; imageLoading = true
-                                val dimension = if (imageQuality == "HD") 1024 else 768
+                                val baseDimension = if (imageQuality == "HD") 1024 else 768
+                                val (imageWidth, imageHeight) = when (imageAspect) {
+                                    "4:5 Portrait" -> if (baseDimension == 1024) 819 to 1024 else 614 to 768
+                                    "9:16 Story" -> if (baseDimension == 1024) 576 to 1024 else 512 to 910
+                                    "16:9 Wide" -> if (baseDimension == 1024) 1024 to 576 else 768 to 432
+                                    else -> baseDimension to baseDimension
+                                }
                                 val stylePrompt = when (imageStyle) {
                                     "Realistic" -> "photorealistic real-world photography, natural skin pores and texture, physically accurate lighting, realistic lens depth of field, lifelike details, "
                                     "Cinematic" -> "cinematic live-action film still, anamorphic lens, dramatic practical lighting, "
@@ -323,7 +338,7 @@ fun GrowthApp() {
                                 val enhancedPrompt = stylePrompt + p + ", professional composition, coherent anatomy, detailed textures, high quality, no watermark"
                                 scope.launch {
                                     try {
-                                        val generatedUrl = withContext(Dispatchers.IO) { generateImageOnServer(serverBaseUrl, enhancedPrompt, dimension) }
+                                        val generatedUrl = withContext(Dispatchers.IO) { generateImageOnServer(serverBaseUrl, enhancedPrompt, imageWidth, imageHeight) }
                                         imageUrl = resolveServerImageUrl(serverBaseUrl, generatedUrl)
                                     } catch (e: Exception) {
                                         imageError = "Image generation failed: " + (e.message ?: "Check server URL and server logs.")
@@ -565,13 +580,13 @@ private fun resolveServerImageUrl(base: String, returnedUrl: String): String {
     return cleanBase + returnedUrl
 }
 
-private suspend fun generateImageOnServer(base: String, prompt: String, dimension: Int): String = withContext(Dispatchers.IO) {
+private suspend fun generateImageOnServer(base: String, prompt: String, width: Int, height: Int): String = withContext(Dispatchers.IO) {
     val connection = (URL(base.trimEnd('/') + "/v1/images/generations").openConnection() as HttpURLConnection).apply {
         requestMethod = "POST"; doOutput = true; connectTimeout = 15000; readTimeout = 600000
         setRequestProperty("Content-Type", "application/json"); setRequestProperty("Accept", "application/json")
     }
     try {
-        val payload = JSONObject().put("prompt", prompt).put("width", dimension).put("height", dimension).put("steps", 35)
+        val payload = JSONObject().put("prompt", prompt).put("width", width).put("height", height).put("steps", 35)
         connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
         val code = connection.responseCode
         val body = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
