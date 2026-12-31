@@ -11,7 +11,7 @@
 const el=id=>document.getElementById(id),keys={},mouse={x:W/2,y:H/2,down:false};let p,foes,shots,drops,particles,buildings,cam,level,xp,cash,kills,goal,spawned,spawnT,cd,dashT,dashCd,stick={x:0,y:0},fireTouch=false;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function city(){buildings=[];for(let a=0;a<2800;a+=280)for(let b=0;b<2200;b+=280){if(Math.hypot(a-1400,b-1100)<210)continue;buildings.push({x:a+rnd(10,50),y:b+rnd(10,50),w:rnd(100,180),h:rnd(100,180),pink:Math.random()<.5})}}
-function reset(){t=0;run=true;el('over').style.display='none';p={x:1400,y:1100,r:13,hp:100,aim:0,speed:210,damage:24};foes=[];shots=[];drops=[];particles=[];cam={x:p.x-W/2,y:p.y-H/2};level=1;xp=0;cash=0;kills=0;goal=8;spawned=0;spawnT=.4;cd=0;dashT=0;dashCd=0;city();wave();hud();say('SECTOR 09 // ONLINE')}
+function reset(){t=0;run=false;el('over').style.display='none';p={x:1400,y:1100,r:13,hp:100,aim:0,speed:210,damage:24};foes=[];shots=[];drops=[];particles=[];cam={x:p.x-W/2,y:p.y-H/2};level=1;xp=0;cash=0;kills=0;goal=8;spawned=0;spawnT=.4;cd=0;dashT=0;dashCd=0;city();wave();hud();say('SECTOR 09 // ONLINE')}
 function wave(){goal=6+level*2;spawned=0;el('objective').textContent=level%5===0?'⚠ WARDEN BOSS: survive the sector':(level===1?'Restore power: clear the block':'Push deeper into Sector 09');}
 function say(s){el('toast').textContent=s;el('toast').style.opacity=1;toastT=1.5}
 function burst(a,b,col,n=7){for(let i=0;i<n;i++){let q=rnd(0,Math.PI*2),v=rnd(35,180);particles.push({x:a,y:b,vx:Math.cos(q)*v,vy:Math.sin(q)*v,l:rnd(.2,.6),col})}}
