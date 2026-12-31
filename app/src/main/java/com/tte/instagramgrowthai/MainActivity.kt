@@ -339,8 +339,11 @@ fun GrowthApp() {
                                 val enhancedPrompt = stylePrompt + p + ", professional composition, coherent anatomy, detailed textures, high quality, no watermark"
                                 scope.launch {
                                     try {
-                                        val generatedUrl = withContext(Dispatchers.IO) { generateImageOnServer(serverBaseUrl, enhancedPrompt, imageWidth, imageHeight) }
-                                        imageUrl = resolveServerImageUrl(serverBaseUrl, generatedUrl)
+                                        val generatedUrl = withContext(Dispatchers.IO) {
+                                            if (serverBaseUrl.isBlank()) buildAutomaticImageUrl(enhancedPrompt, imageWidth, imageHeight)
+                                            else generateImageOnServer(serverBaseUrl, enhancedPrompt, imageWidth, imageHeight)
+                                        }
+                                        imageUrl = if (serverBaseUrl.isBlank()) generatedUrl else resolveServerImageUrl(serverBaseUrl, generatedUrl)
                                     } catch (e: Exception) {
                                         imageError = "Image generation failed: " + (e.message ?: "Check your internet connection or custom server.")
                                     } finally { imageLoading = false }
