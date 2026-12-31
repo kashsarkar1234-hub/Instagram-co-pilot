@@ -212,7 +212,7 @@ fun GrowthApp() {
                                 aiBusy = true
                                 try {
                                     val prompt = "You are a brilliant Instagram Reels creative director. Create a detailed, original, practical reel blueprint for niche=$niche, topic=$t, language=$language. Include a 0-2 second visual hook, beat-by-beat timeline, shot list, edit/sound design, emotional payoff, CTA, 3 alternative hooks, caption and 8 relevant hashtags. Be specific, not generic. Keep it creator-friendly and affordable. Format cleanly."
-                                    val result = askServerAi(prompt)
+                                    val result = askServerAi(serverBaseUrl, prompt)
                                     idea = result
                                     hook = result.substringAfter("HOOK:", result).take(220)
                                     caption = result.substringAfter("CAPTION:", "Use the caption and CTA suggested in the blueprint above.")
@@ -522,6 +522,17 @@ private suspend fun editPhotoOnServer(context: Context, base: String, uri: Uri, 
     } finally { connection.disconnect() }
 }
 
-private suspend fun askServerAi(prompt: String): String = withContext(Dispatchers.IO) {
-    throw IllegalStateException("Self-hosted chat endpoint is not implemented yet. Use the offline starter ideas for now.")
+private suspend fun askServerAi(base: String, prompt: String): String = withContext(Dispatchers.IO) {
+    val connection = (URL(base.trimEnd('/') + "/v1/chat").openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"; doOutput = true; connectTimeout = 15000; readTimeout = 200000
+        setRequestProperty("Content-Type", "application/json"); setRequestProperty("Accept", "application/json")
+    }
+    try {
+        val payload = JSONObject().put("prompt", prompt)
+        connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+        val code = connection.responseCode
+        val body = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) throw IllegalStateException("HTTP $code: " + body.take(250))
+        JSONObject(body).optString("text").takeIf { it.isNotBlank() } ?: throw IllegalStateException("Server returned an empty answer.")
+    } finally { connection.disconnect() }
 }
