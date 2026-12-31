@@ -28,7 +28,7 @@ class GenerateRequest(BaseModel):
     prompt: str = Field(min_length=2, max_length=2500)
     width: int = 768
     height: int = 768
-    steps: int = 25
+    steps: int = 35
     seed: Optional[int] = None
 
 def load_pipelines():
@@ -58,13 +58,13 @@ def generate(req: GenerateRequest):
     try:
         pipe, _ = load_pipelines()
         generator = torch.Generator(device=DEVICE).manual_seed(req.seed) if req.seed is not None else None
-        result = pipe(prompt=req.prompt, width=max(512, min(1024, req.width)), height=max(512, min(1024, req.height)), num_inference_steps=max(10, min(40, req.steps)), generator=generator)
+        result = pipe(prompt=req.prompt + ", photorealistic, high detail, realistic skin texture, natural lighting, sharp focus, professional photography", negative_prompt="blurry, low resolution, plastic skin, over-smoothed face, distorted face, asymmetrical eyes, bad anatomy, extra fingers, malformed hands, duplicate person, watermark, text, jpeg artifacts", width=max(512, min(1024, req.width)), height=max(512, min(1024, req.height)), num_inference_steps=max(20, min(50, req.steps)), guidance_scale=7.0, generator=generator)
         return save_image(result.images[0])
     except Exception as e:
         raise HTTPException(500, f"Image generation failed: {type(e).__name__}: {str(e)[:300]}")
 
 @app.post("/v1/images/edits")
-async def edit(prompt: str = Form(...), image: UploadFile = File(...), strength: float = Form(0.65), steps: int = Form(25)):
+async def edit(prompt: str = Form(...), image: UploadFile = File(...), strength: float = Form(0.28), steps: int = Form(35)):
     if not image.content_type or not image.content_type.startswith("image/"):
         raise HTTPException(415, "Upload a supported image file.")
     try:
@@ -73,7 +73,7 @@ async def edit(prompt: str = Form(...), image: UploadFile = File(...), strength:
         source = Image.open(io.BytesIO(raw)).convert("RGB")
         source.thumbnail((1024, 1024))
         _, pipe = load_pipelines()
-        result = pipe(prompt=prompt, image=source, strength=max(0.15, min(0.9, strength)), num_inference_steps=max(10, min(40, steps)))
+        result = pipe(prompt=prompt + ", preserve the same person identity and facial likeness, same facial geometry, eyes, nose, lips, skin tone and age, realistic natural skin texture", negative_prompt="different person, changed identity, altered face shape, asymmetrical eyes, deformed face, plastic skin, blurry, low quality, distorted hands, watermark, text", image=source, strength=max(0.20, min(0.80, strength)), num_inference_steps=max(20, min(50, steps)), guidance_scale=5.5)
         return save_image(result.images[0])
     except HTTPException: raise
     except Exception as e:
