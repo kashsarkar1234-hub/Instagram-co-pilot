@@ -1,5 +1,6 @@
 package com.tte.instagramgrowthai
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -7,28 +8,39 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 
-private val Bg = Color(0xFF090B12)
-private val Panel = Color(0xFF151925)
-private val Purple = Color(0xFF9A7BFF)
-private val Muted = Color(0xFF9BA3B7)
+private val Bg = Color(0xFF080A12)
+private val Panel = Color(0xFF131725)
+private val Panel2 = Color(0xFF1B2031)
+private val Purple = Color(0xFF9B7BFF)
+private val Pink = Color(0xFFFF6DB5)
+private val Muted = Color(0xFF9AA3B8)
+private val White = Color(0xFFF7F7FC)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,143 +51,296 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun GrowthApp() {
-    var tab by remember { mutableStateOf("Ideas") }
+    var tab by remember { mutableStateOf("Home") }
     var niche by remember { mutableStateOf("Filmmaking") }
-    var language by remember { mutableStateOf("Hindi + English") }
     var topic by remember { mutableStateOf("") }
-    var idea by remember { mutableStateOf("Your next reel idea will appear here.") }
-    var hook by remember { mutableStateOf("Stop scrolling—this changes everything…") }
-    var caption by remember { mutableStateOf("A story worth watching till the end. 🎬") }
+    var language by remember { mutableStateOf("Hinglish") }
+    var idea by remember { mutableStateOf("Your next breakthrough reel starts with one strong idea.") }
+    var hook by remember { mutableStateOf("Ruko… iska ending tumne expect nahi kiya hoga.") }
+    var caption by remember { mutableStateOf("Har frame ke peeche ek kahani hai. 🎬 Tumhara favourite moment kaunsa tha?") }
+    var imagePrompt by remember { mutableStateOf("cinematic portrait of a young Indian filmmaker on a film set, moody lighting, teal and amber, premium editorial photography") }
+    var imageUrl by remember { mutableStateOf("") }
+    var imageLoading by remember { mutableStateOf(false) }
     var views by remember { mutableStateOf("") }
     var likes by remember { mutableStateOf("") }
     var comments by remember { mutableStateOf("") }
     var saves by remember { mutableStateOf("") }
-    var assistant by remember { mutableStateOf("") }
-    var reply by remember { mutableStateOf("Namaste creator! Apna goal batao—main ideas, hooks aur content planning mein help karunga.") }
-    val rate = if ((views.toDoubleOrNull() ?: 0.0) > 0) (((likes.toDoubleOrNull() ?: 0.0) + (comments.toDoubleOrNull() ?: 0.0) + (saves.toDoubleOrNull() ?: 0.0)) / (views.toDoubleOrNull()!!)) * 100 else 0.0
+    var assistantQuestion by remember { mutableStateOf("") }
+    var assistantReply by remember { mutableStateOf("Namaste creator! Apna goal batao. Main ideas, scripts, hooks aur content strategy plan karne mein help karunga.") }
 
-    MaterialTheme(colorScheme = darkColorScheme(
-        background = Bg, surface = Panel, primary = Purple,
-        onBackground = Color.White, onSurface = Color.White
-    )) {
-        Scaffold(containerColor = Bg, bottomBar = {
-            NavigationBar(containerColor = Color(0xFF10131D)) {
-                listOf("Ideas", "Hooks", "Tracker", "Assistant").forEach { item ->
-                    NavigationBarItem(
-                        selected = tab == item,
-                        onClick = { tab = item },
-                        icon = { Icon(when(item) {
-                            "Ideas" -> Icons.Default.Lightbulb
-                            "Hooks" -> Icons.Default.AutoAwesome
-                            "Tracker" -> Icons.Default.BarChart
-                            else -> Icons.Default.Chat
-                        }, contentDescription = item) },
-                        label = { Text(item) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Purple, indicatorColor = Color(0xFF29213F), selectedTextColor = Color.White, unselectedTextColor = Muted)
-                    )
+    val v = views.toDoubleOrNull() ?: 0.0
+    val engagement = if (v > 0) (((likes.toDoubleOrNull() ?: 0.0) + (comments.toDoubleOrNull() ?: 0.0) + (saves.toDoubleOrNull() ?: 0.0)) / v) * 100 else 0.0
+
+    MaterialTheme(colorScheme = darkColorScheme(background = Bg, surface = Panel, primary = Purple, onBackground = White, onSurface = White)) {
+        Scaffold(
+            containerColor = Bg,
+            bottomBar = {
+                NavigationBar(containerColor = Color(0xFF10131E), tonalElevation = 0.dp) {
+                    listOf("Home", "Create", "Image", "Insights", "AI Coach").forEach { item ->
+                        NavigationBarItem(
+                            selected = tab == item,
+                            onClick = { tab = item },
+                            icon = {
+                                Icon(when (item) {
+                                    "Home" -> Icons.Default.Home
+                                    "Create" -> Icons.Default.AutoAwesome
+                                    "Image" -> Icons.Default.Image
+                                    "Insights" -> Icons.Default.BarChart
+                                    else -> Icons.Default.Chat
+                                }, contentDescription = item)
+                            },
+                            label = { Text(item, fontSize = 10.sp, maxLines = 1) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Purple,
+                                selectedTextColor = White,
+                                indicatorColor = Color(0xFF30254B),
+                                unselectedIconColor = Muted,
+                                unselectedTextColor = Muted
+                            )
+                        )
+                    }
                 }
             }
-        }) { pad ->
-            Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        ) { pad ->
+            Column(
+                Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp)
+            ) {
                 Spacer(Modifier.height(18.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).background(Brush.linearGradient(listOf(Purple, Color(0xFFEC65B8))), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Movie, contentDescription = null, tint = Color.White)
-                    }
+                    Box(
+                        Modifier.size(46.dp).clip(RoundedCornerShape(16.dp))
+                            .background(Brush.linearGradient(listOf(Purple, Pink))),
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Default.Movie, contentDescription = null, tint = Color.White, modifier = Modifier.size(25.dp)) }
                     Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text("CREATOR STUDIO", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
-                        Text("Instagram Growth AI", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Column(Modifier.weight(1f)) {
+                        Text("CREATOR OS  /  BETA", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+                        Text("Growth AI Studio", color = White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Box(Modifier.clip(CircleShape).background(Color(0xFF182A25)).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                        Text("FREE", color = Color(0xFF83E0B2), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Spacer(Modifier.height(22.dp))
-                Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF292044), Color(0xFF151925))), RoundedCornerShape(24.dp)).padding(20.dp)) {
-                    Column {
-                        Text("GROW WITH A PLAN", color = Color(0xFFD3C8FF), fontSize = 11.sp, letterSpacing = 1.5.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text("Make every reel\\ncount. ✨", fontSize = 29.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 34.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text("Ideas, scroll-stopping hooks and simple performance insights—in one creator workspace.", color = Color(0xFFD0CCDE), fontSize = 13.sp)
+                Spacer(Modifier.height(20.dp))
+
+                when (tab) {
+                    "Home" -> {
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                                .background(Brush.linearGradient(listOf(Color(0xFF32245A), Color(0xFF171A2A), Color(0xFF24172D))))
+                                .padding(22.dp)
+                        ) {
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFFE2D8FF), modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(7.dp))
+                                    Text("YOUR CREATOR ADVANTAGE", color = Color(0xFFE2D8FF), fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.height(12.dp))
+                                Text("Create smarter.\nGrow with intention.", fontSize = 31.sp, lineHeight = 35.sp, fontWeight = FontWeight.ExtraBold, color = White)
+                                Spacer(Modifier.height(10.dp))
+                                Text("Your ideas, visual concepts and reel strategy—all in one creative workspace.", color = Color(0xFFD2CEE2), fontSize = 13.sp, lineHeight = 20.sp)
+                                Spacer(Modifier.height(18.dp))
+                                Button(onClick = { tab = "Create" }, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                                    Text("Build my next reel", color = Color.White, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.width(6.dp))
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(17.dp))
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(18.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StatCard("5", "CREATOR TOOLS", Modifier.weight(1f), "✦")
+                            StatCard("AI", "IMAGE STUDIO", Modifier.weight(1f), "◈")
+                            StatCard("0₹", "STARTING COST", Modifier.weight(1f), "↗")
+                        }
+                        Spacer(Modifier.height(24.dp))
+                        SectionTitle("Your creative toolkit", "Pick a tool and start building.")
+                        ToolCard("✦", "Idea & Hook Lab", "Reel concepts, hooks, captions and script structure", "Open creator tools") { tab = "Create" }
+                        ToolCard("▧", "AI Image Studio", "Generate visual concepts, posters and thumbnail ideas", "Create an image") { tab = "Image" }
+                        ToolCard("↗", "Performance insights", "Estimate engagement from your reel numbers", "Open analytics") { tab = "Insights" }
+                        ToolCard("✺", "Hindi AI Coach", "Content strategy, storytelling and creator advice", "Ask a question") { tab = "AI Coach" }
+                        Spacer(Modifier.height(10.dp))
+                        Text("Note: real Instagram analytics are not connected. Image generation needs internet and depends on the free provider's availability.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
-                }
-                Spacer(Modifier.height(22.dp))
-                when(tab) {
-                    "Ideas" -> {
-                        SectionTitle("AI content ideas", "Personalise an idea for your next post.")
-                        FieldLabel("YOUR NICHE")
+                    "Create" -> {
+                        SectionTitle("Idea & Hook Lab", "Turn a topic into a reel plan.")
+                        FieldLabel("YOUR CONTENT NICHE")
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Filmmaking", "Comedy", "Lifestyle", "Fitness", "Education").forEach { n ->
+                            listOf("Filmmaking", "Comedy", "Lifestyle", "Fitness", "Education", "Travel").forEach { n ->
                                 FilterChip(selected = niche == n, onClick = { niche = n }, label = { Text(n) })
                             }
                         }
-                        FieldLabel("TOPIC (OPTIONAL)")
-                        OutlinedTextField(value = topic, onValueChange = { topic = it }, placeholder = { Text("e.g. shooting a film alone") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = fieldColors())
+                        FieldLabel("WHAT IS YOUR REEL ABOUT?")
+                        OutlinedTextField(value = topic, onValueChange = { topic = it }, placeholder = { Text("e.g. making a short film alone") }, modifier = Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(16.dp), colors = fieldColors())
                         Spacer(Modifier.height(12.dp))
                         Button(onClick = {
                             val t = topic.ifBlank { "my creator journey" }
-                            idea = when(niche) {
-                                "Filmmaking" -> "“$t” — open with a striking cinematic shot, show the behind-the-scenes problem, then reveal the final shot in the last 3 seconds."
-                                "Comedy" -> "“$t” — set up a relatable problem, escalate it with 2 quick cuts, then end on an unexpected visual punchline."
-                                "Lifestyle" -> "“$t” — show the before, 3 small moments from the process, and a satisfying after shot."
-                                "Fitness" -> "“$t” — start with your goal, show one honest struggle, then share a simple lesson and progress update."
-                                else -> "“$t” — ask a surprising question, explain it in 3 short steps, and finish with one memorable takeaway."
+                            idea = when (niche) {
+                                "Filmmaking" -> "REEL CONCEPT: “$t”\n\nOPEN (0–2s): Show the most cinematic final shot first.\nBUILD (2–10s): Reveal the setup, gear limitation or mistake.\nPAYOFF (10–20s): Match-cut into the final shot.\nCTA: “Which shot should I try next?”"
+                                "Comedy" -> "REEL CONCEPT: “$t”\n\nHOOK: Start with a painfully relatable problem.\nESCALATION: Make each attempt worse with quick cuts.\nTWIST: Reveal an unexpected visual punchline.\nCTA: Tag the friend who does this."
+                                "Fitness" -> "REEL CONCEPT: “$t”\n\nHOOK: Show the goal or a progress comparison.\nPROCESS: 3 quick honest moments.\nVALUE: One lesson you learned.\nCTA: Ask viewers about their own progress."
+                                "Travel" -> "REEL CONCEPT: “$t”\n\nHOOK: Lead with the best view.\nJOURNEY: 3 short sensory moments.\nREVEAL: A hidden spot, cost or surprise.\nCTA: Save this for your next trip."
+                                else -> "REEL CONCEPT: “$t”\n\nHOOK: Ask a surprising question.\nVALUE: Explain one useful point in 3 steps.\nPAYOFF: End with a memorable example.\nCTA: Ask viewers what they want next."
                             }
-                        }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("✦  Generate an idea") }
-                        Spacer(Modifier.height(14.dp))
-                        ResultCard("YOUR NEXT REEL", idea)
-                        Text("Tip: this starter version generates ideas on-device; it doesn't connect to a live AI service yet.", color = Muted, fontSize = 11.sp)
-                    }
-                    "Hooks" -> {
-                        SectionTitle("Hooks & captions", "Give viewers a reason to stay.")
-                        FieldLabel("CONTENT LANGUAGE")
+                            hook = if (language == "English") "I tried $t. The ending changed everything." else "Maine $t try kiya… lekin ending ne sab badal diya!"
+                            caption = if (language == "English") "Small ideas. Big stories. 🎬 What would you try next? Save this for later." else "Chhote ideas, badi kahaniyan. 🎬 Tum kya try karoge? Save kar lo aur apna idea comment karo."
+                        }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Generate reel plan")
+                        }
+                        Spacer(Modifier.height(18.dp))
+                        ResultCard("REEL BLUEPRINT", idea)
+                        FieldLabel("OUTPUT LANGUAGE")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = language == "Hindi + English", onClick = { language = "Hindi + English" }, label = { Text("Hindi + English") })
+                            FilterChip(selected = language == "Hinglish", onClick = { language = "Hinglish" }, label = { Text("Hindi + English") })
                             FilterChip(selected = language == "English", onClick = { language = "English" }, label = { Text("English") })
                         }
-                        Button(onClick = {
-                            val t = topic.ifBlank { "this journey" }
-                            if(language == "English") {
-                                hook = "I tried $t—and the result surprised me."
-                                caption = "Every frame has a story. Here's a little part of mine. 🎬 Save this for inspiration."
-                            } else {
-                                hook = "Maine $t try kiya… result socha bhi nahi tha!"
-                                caption = "Har frame ke peeche ek kahani hai. 🎬 Aapka favourite part kaunsa tha? Comment karo."
-                            }
-                        }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Generate hook + caption") }
-                        ResultCard("SCROLL-STOPPING HOOK", hook)
-                        ResultCard("CAPTION", caption)
-                        OutlinedButton(onClick = { tab = "Ideas" }, modifier = Modifier.fillMaxWidth()) { Text("Plan another reel") }
+                        ResultCard("OPENING HOOK", hook)
+                        ResultCard("CAPTION + CTA", caption)
+                        OutlinedButton(onClick = { tab = "Image"; imagePrompt = "cinematic Instagram reel cover about " + topic.ifBlank { "a creator's journey" } + ", dramatic lighting, premium film poster, no text" }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                            Icon(Icons.Default.Image, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Make a matching visual")
+                        }
                     }
-                    "Tracker" -> {
-                        SectionTitle("Reel performance", "Enter your numbers to estimate engagement.")
+                    "Image" -> {
+                        SectionTitle("AI Image Studio", "Create visual concepts for posters, covers and thumbnails.")
+                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel2).padding(16.dp)) {
+                            Column {
+                                Text("PROMPT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                                Spacer(Modifier.height(8.dp))
+                                OutlinedTextField(value = imagePrompt, onValueChange = { imagePrompt = it }, modifier = Modifier.fillMaxWidth(), minLines = 4, placeholder = { Text("Describe the image you want…") }, shape = RoundedCornerShape(14.dp), colors = fieldColors())
+                                Spacer(Modifier.height(12.dp))
+                                Text("STYLE PRESETS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                                Spacer(Modifier.height(8.dp))
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("Cinematic", "Anime", "Photoreal", "Film poster", "Dark mystery").forEach { style ->
+                                        AssistChip(onClick = {
+                                            imagePrompt = when (style) {
+                                                "Cinematic" -> "cinematic composition, anamorphic lens, atmospheric lighting, " + imagePrompt
+                                                "Anime" -> "high quality anime illustration, expressive composition, " + imagePrompt
+                                                "Photoreal" -> "photorealistic photography, natural skin texture, " + imagePrompt
+                                                "Film poster" -> "premium cinematic film poster composition, dramatic key art, no text, " + imagePrompt
+                                                else -> "dark mystery atmosphere, deep shadows, volumetric light, " + imagePrompt
+                                            }
+                                        }, label = { Text(style) })
+                                    }
+                                }
+                                Spacer(Modifier.height(14.dp))
+                                Button(
+                                    onClick = {
+                                        val p = imagePrompt.trim()
+                                        if (p.isNotBlank()) {
+                                            imageLoading = true
+                                            imageUrl = "https://image.pollinations.ai/prompt/" + Uri.encode(p) + "?width=768&height=1024&nologo=true&seed=" + System.currentTimeMillis().toString().takeLast(6)
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(15.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                                ) {
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Generate image · Free provider")
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        if (imageUrl.isNotBlank()) {
+                            Text("YOUR GENERATION", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            AsyncImage(
+                                model = imageUrl,
+                                contentDescription = "AI generated image",
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 500.dp).clip(RoundedCornerShape(22.dp)),
+                                onLoading = { imageLoading = true },
+                                onSuccess = { imageLoading = false },
+                                onError = { imageLoading = false }
+                            )
+                            if (imageLoading) {
+                                Spacer(Modifier.height(12.dp))
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Purple)
+                                Text("Generating/loading image… free service can take a little while.", color = Muted, fontSize = 12.sp)
+                            } else {
+                                Spacer(Modifier.height(10.dp))
+                                Text("If the image fails to load, try again or shorten the prompt. Provider availability may vary.", color = Muted, fontSize = 11.sp)
+                                OutlinedButton(onClick = { imageUrl = ""; imageLoading = false }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                                    Icon(Icons.Default.Refresh, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Clear and create another")
+                                }
+                            }
+                        } else {
+                            Box(Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFF24203B), Panel))), contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.Image, contentDescription = null, tint = Purple, modifier = Modifier.size(42.dp))
+                                    Spacer(Modifier.height(10.dp))
+                                    Text("Your next visual starts here", fontWeight = FontWeight.Bold)
+                                    Text("Describe it above and generate", color = Muted, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Text("Free online image endpoint; requires internet. No unlimited quota or uptime guarantee. Avoid entering private or sensitive information in prompts.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                    }
+                    "Insights" -> {
+                        SectionTitle("Reel insights", "Enter your metrics for a quick engagement estimate.")
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MetricMini("VIEWS", views.ifBlank { "—" }, Modifier.weight(1f))
+                            MetricMini("LIKES", likes.ifBlank { "—" }, Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(10.dp))
                         MetricField("Views", views) { views = it }
                         MetricField("Likes", likes) { likes = it }
                         MetricField("Comments", comments) { comments = it }
                         MetricField("Saves", saves) { saves = it }
                         Spacer(Modifier.height(14.dp))
-                        ResultCard("ENGAGEMENT RATE (EST.)", String.format("%.2f%%", rate) + "\n(Likes + comments + saves) ÷ views × 100")
-                        Text("Manual tracker only. Instagram account/API is not connected, so metrics aren't imported automatically.", color = Muted, fontSize = 11.sp)
+                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFF30234D), Panel))).padding(20.dp)) {
+                            Column {
+                                Text("ESTIMATED ENGAGEMENT RATE", color = Color(0xFFD5C8FF), fontSize = 10.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(8.dp))
+                                Text(String.format("%.2f%%", engagement), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("(Likes + comments + saves) ÷ views × 100", color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        ResultCard("NEXT STEP", when {
+                            v <= 0 -> "Enter your reel's views and interactions to calculate the rate."
+                            engagement < 2 -> "Test a clearer opening, tighter edit and a more specific audience question. Compare several reels before judging."
+                            engagement < 5 -> "Look for the moment viewers respond to most. Try a stronger opening and give people a reason to save or share."
+                            else -> "Promising interaction on this sample. Repeat the topic/style in a new way and compare watch time too."
+                        })
+                        Text("Manual estimates only. Instagram account connection, watch time and reach data are not integrated.", color = Muted, fontSize = 11.sp)
                     }
                     else -> {
-                        SectionTitle("Hindi voice assistant", "Type your question to get a quick creator tip.")
-                        ResultCard("ASSISTANT", reply)
-                        OutlinedTextField(value = assistant, onValueChange = { assistant = it }, placeholder = { Text("Reel ko viral kaise banau?") }, modifier = Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(14.dp), colors = fieldColors())
-                        Spacer(Modifier.height(10.dp))
+                        SectionTitle("Hindi AI Coach", "A creator companion for ideas, storytelling and growth.")
+                        ResultCard("COACH SAYS", assistantReply)
+                        OutlinedTextField(value = assistantQuestion, onValueChange = { assistantQuestion = it }, placeholder = { Text("e.g. meri reel ke first 3 seconds improve karo") }, modifier = Modifier.fillMaxWidth(), minLines = 3, shape = RoundedCornerShape(16.dp), colors = fieldColors())
+                        Spacer(Modifier.height(12.dp))
                         Button(onClick = {
-                            val q = assistant.lowercase()
-                            reply = when {
-                                "time" in q || "kab" in q -> "Ek fixed time ko 2 hafton tak test karo. Audience Insights available ho to apne followers ke active hours dekho; timing se zyada retention important hai."
-                                "viral" in q || "views" in q -> "Pehle 1–2 seconds mein clear visual hook do, dead pauses hatao, ek hi idea par focus rakho aur ending ko satisfying banao. Viral hone ki guarantee nahi hoti."
-                                "caption" in q -> "Caption formula: curiosity line + one useful detail + simple question. 3–5 relevant hashtags se shuru karo; random hashtags mat bharo."
-                                "idea" in q || "script" in q -> "Ek relatable problem chuno, uska visual setup banao, beech mein twist lao aur end mein payoff do. Ideas tab mein niche select karke shuru karo."
-                                else -> "Hindi tip: ek reel mein ek clear idea rakho. Strong opening, clean audio, readable subtitles aur tight editing par focus karo. Apna niche aur goal detail mein likho."
+                            val q = assistantQuestion.lowercase()
+                            assistantReply = when {
+                                "script" in q || "story" in q -> "Story formula try karo: 1) relatable problem, 2) clear goal, 3) obstacle, 4) unexpected turn, 5) emotional ya funny payoff. Har scene ko story aage badhani chahiye. Apna topic bhejo toh specific outline bana sakte ho."
+                                "viral" in q || "views" in q -> "Viral hone ki guarantee koi nahi de sakta. First 1–2 seconds mein visual ya question se curiosity banao, pauses hatao, subtitles readable rakho aur payoff jaldi do. Retention aur shares ko views ke saath compare karo."
+                                "caption" in q || "hashtag" in q -> "Caption formula: curiosity + context + ek simple question. Sirf relevant hashtags use karo; caption ko audience ke liye likho, algorithm ke liye keyword stuffing mat karo."
+                                "time" in q || "upload" in q -> "Ek upload time ko 2 hafton tak test karo aur results compare karo. Agar Instagram Insights available hain toh followers ke active hours dekho. Timing se zyada content ka opening aur retention matter kar sakta hai."
+                                "camera" in q || "cinematic" in q -> "Cinematic reel ke liye foreground/background layers banao, light ko subject ke side par rakho, slow intentional camera movement use karo aur edit mein sound design add karo. Har shot ka purpose hona chahiye."
+                                else -> "Pehle goal define karo: reach, followers, saves ya storytelling? Ek reel mein ek idea rakho, opening ko strong banao, visual proof dikhao aur end mein natural CTA do. Main local demo rules use kar raha hoon—ye live cloud AI model se connected nahi hai."
                             }
-                        }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Ask assistant  →") }
-                        Text("Text assistant demo: no microphone, speech recognition or external AI connection in this version.", color = Muted, fontSize = 11.sp)
+                        }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                            Icon(Icons.Default.Chat, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Ask creator coach")
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Text("This coach uses built-in guidance and is not yet connected to a large cloud AI model or voice input/output.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
                 }
                 Spacer(Modifier.height(24.dp))
-                Text("MADE FOR CREATORS  •  VERSION 1.0", color = Color(0xFF60687A), fontSize = 10.sp, letterSpacing = 1.3.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                Text("GROW WITH CREATIVITY  •  CREATOR STUDIO", color = Color(0xFF636C81), fontSize = 10.sp, letterSpacing = 1.2.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                 Spacer(Modifier.height(18.dp))
             }
         }
@@ -183,21 +348,54 @@ fun GrowthApp() {
 }
 
 @Composable private fun SectionTitle(title: String, subtitle: String) {
-    Text(title, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = White)
     Spacer(Modifier.height(5.dp))
-    Text(subtitle, color = Muted, fontSize = 13.sp)
+    Text(subtitle, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
     Spacer(Modifier.height(18.dp))
 }
 @Composable private fun FieldLabel(text: String) {
-    Spacer(Modifier.height(9.dp))
+    Spacer(Modifier.height(8.dp))
     Text(text, color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
     Spacer(Modifier.height(7.dp))
 }
 @Composable private fun ResultCard(title: String, body: String) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).background(Panel, RoundedCornerShape(18.dp)).padding(16.dp)) {
-        Text(title, color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+    Column(Modifier.fillMaxWidth().padding(bottom = 13.dp).clip(RoundedCornerShape(18.dp)).background(Panel).padding(16.dp)) {
+        Text(title, color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
         Spacer(Modifier.height(8.dp))
-        Text(body, fontSize = 15.sp, lineHeight = 22.sp)
+        Text(body, fontSize = 14.sp, lineHeight = 21.sp, color = White)
+    }
+}
+@Composable private fun ToolCard(symbol: String, title: String, description: String, action: String, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), shape = RoundedCornerShape(19.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF28213F)), contentAlignment = Alignment.Center) {
+                Text(symbol, color = Purple, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(description, color = Muted, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(7.dp))
+                Text(action + "  →", color = Color(0xFFC9B9FF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+@Composable private fun StatCard(value: String, label: String, modifier: Modifier, symbol: String) {
+    Column(modifier.clip(RoundedCornerShape(17.dp)).background(Panel).padding(12.dp)) {
+        Text(symbol, color = Purple, fontSize = 14.sp)
+        Spacer(Modifier.height(7.dp))
+        Text(value, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.height(3.dp))
+        Text(label, color = Muted, fontSize = 8.sp, letterSpacing = 0.5.sp)
+    }
+}
+@Composable private fun MetricMini(label: String, value: String, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(Panel).padding(14.dp)) {
+        Text(label, color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
+        Spacer(Modifier.height(5.dp))
+        Text(value, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
 }
 @Composable private fun MetricField(label: String, value: String, onValue: (String) -> Unit) {
