@@ -582,7 +582,7 @@ private fun resolveServerImageUrl(base: String, returnedUrl: String): String {
 }
 
 private fun buildAutomaticImageUrl(prompt: String, width: Int, height: Int): String {
-    val encodedPrompt = URLEncoder.encode(prompt, "UTF-8")
+    val encodedPrompt = URLEncoder.encode(prompt, "UTF-8").replace("+", "%20")
     return "https://image.pollinations.ai/prompt/$encodedPrompt?width=$width&height=$height&model=flux&nologo=true"
 }
 
