@@ -3,7 +3,7 @@
 Loads open-weight Diffusers models locally/on your own GPU server. No hosted AI inference API.
 First run downloads model weights from their publisher; review model licences before use.
 """
-import io, os, uuid
+import io, os, uuid, requests
 from pathlib import Path
 from typing import Optional
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
@@ -82,3 +82,23 @@ async def edit(prompt: str = Form(...), image: UploadFile = File(...), strength:
 @app.get("/")
 def root():
     return {"name": "Instagram Growth AI Owner Server", "docs": "/docs", "health": "/health"}
+
+
+class ChatRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=8000)
+
+@app.post("/v1/chat")
+def chat(req: ChatRequest):
+    """Use Ollama running on this same owner-controlled server (default model llama3.2:3b)."""
+    ollama_url = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434/api/generate")
+    ollama_model = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
+    try:
+        response = requests.post(ollama_url, json={"model": ollama_model, "prompt": req.prompt, "stream": False}, timeout=180)
+        response.raise_for_status()
+        data = response.json()
+        answer = data.get("response", "").strip()
+        if not answer:
+            raise ValueError("Ollama returned an empty response")
+        return {"text": answer, "model": ollama_model}
+    except Exception as e:
+        raise HTTPException(502, f"Self-hosted chat model unavailable: {type(e).__name__}: {str(e)[:250]}")
