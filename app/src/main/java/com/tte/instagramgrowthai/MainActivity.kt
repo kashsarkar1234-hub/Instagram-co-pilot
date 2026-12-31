@@ -185,7 +185,7 @@ fun GrowthApp() {
                         ToolCard("↗", "Performance insights", "Estimate engagement from your reel numbers", "Open analytics") { tab = "Insights" }
                         ToolCard("✺", "Hindi AI Coach", "Content strategy, storytelling and creator advice", "Ask a question") { tab = "AI Coach" }
                         Spacer(Modifier.height(10.dp))
-                        Text("Note: real Instagram analytics are not connected. Image generation needs internet and depends on the free provider's availability.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text("Note: Instagram analytics are estimates only. Image generation uses the AI server URL configured in Image Studio.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
                     "Create" -> {
                         SectionTitle("Idea & Hook Lab", "Turn a topic into a reel plan.")
@@ -498,7 +498,7 @@ private suspend fun generateImageOnServer(base: String, prompt: String, dimensio
         setRequestProperty("Content-Type", "application/json"); setRequestProperty("Accept", "application/json")
     }
     try {
-        val payload = JSONObject().put("prompt", prompt).put("width", dimension).put("height", dimension).put("steps", 25)
+        val payload = JSONObject().put("prompt", prompt).put("width", dimension).put("height", dimension).put("steps", 35)
         connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
         val code = connection.responseCode
         val body = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
