@@ -50,6 +50,7 @@ import kotlinx.coroutines.withContext
 import java.io.DataOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import org.json.JSONObject
 
 private val Bg = Color(0xFF080A12)
@@ -195,7 +196,7 @@ fun GrowthApp() {
                         ToolCard("↗", "Performance insights", "Estimate engagement from your reel numbers", "Open analytics") { tab = "Insights" }
                         ToolCard("✺", "Hindi AI Coach", "Content strategy, storytelling and creator advice", "Ask a question") { tab = "AI Coach" }
                         Spacer(Modifier.height(10.dp))
-                        Text("Note: Instagram analytics are estimates only. Image generation uses the AI server URL configured in Image Studio.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text("Note: Instagram analytics are estimates only. Image Studio can generate online without entering a server URL.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
                     "Create" -> {
                         SectionTitle("Idea & Hook Lab", "Turn a topic into a reel plan.")
@@ -281,12 +282,12 @@ fun GrowthApp() {
                         Slider(value = editStrength, onValueChange = { editStrength = it }, valueRange = 0.20f..0.80f, steps = 5, colors = SliderDefaults.colors(thumbColor = Purple, activeTrackColor = Purple))
                         Text("Lower = face/scene changes less • Higher = stronger transformation", color = Muted, fontSize = 11.sp)
                         Spacer(Modifier.height(12.dp))
-                        Text("YOUR OWN AI SERVER", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Text("IMAGE GENERATION CONNECTION (OPTIONAL)", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                         Spacer(Modifier.height(7.dp))
                         OutlinedTextField(value = serverBaseUrl, onValueChange = { serverBaseUrl = it.trim().trimEnd('/') }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("http://YOUR-PC-LAN-IP:8000") }, shape = RoundedCornerShape(14.dp), colors = fieldColors())
-                        Text("Required: run the AI server on a GPU computer, then enter its reachable LAN IP or HTTPS URL here. 10.0.2.2 works only from an Android emulator, not a normal phone. Image AI is not bundled inside this APK.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text("Leave this blank to use automatic online image generation—no URL setup needed. Or enter your own GPU server URL for self-hosted generation. Online service availability and limits may vary. Uploaded-photo editing still requires your own compatible server.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                         OutlinedButton(onClick = {
-                            if (serverBaseUrl.isBlank()) serverStatus = "Enter server URL first, e.g. http://192.168.1.5:8000"
+                            if (serverBaseUrl.isBlank()) serverStatus = "No custom server set. Automatic online generation is available; connection test only checks custom servers."
                             else {
                                 serverStatus = "Checking server…"
                                 scope.launch { serverStatus = try { checkImageServer(serverBaseUrl) } catch (e: Exception) { "Server check failed: " + (e.message ?: "Check URL, network and server logs.") } }
@@ -319,7 +320,7 @@ fun GrowthApp() {
                         Spacer(Modifier.height(14.dp))
                         Button(onClick = {
                             val p = imagePrompt.trim()
-                            if (p.isNotBlank() && serverBaseUrl.isNotBlank()) {
+                            if (p.isNotBlank()) {
                                 imageError = ""; imageSaveMessage = ""; imageLoading = true
                                 val baseDimension = if (imageQuality == "HD") 1024 else 768
                                 val (imageWidth, imageHeight) = when (imageAspect) {
@@ -341,15 +342,15 @@ fun GrowthApp() {
                                         val generatedUrl = withContext(Dispatchers.IO) { generateImageOnServer(serverBaseUrl, enhancedPrompt, imageWidth, imageHeight) }
                                         imageUrl = resolveServerImageUrl(serverBaseUrl, generatedUrl)
                                     } catch (e: Exception) {
-                                        imageError = "Image generation failed: " + (e.message ?: "Check server URL and server logs.")
+                                        imageError = "Image generation failed: " + (e.message ?: "Check your internet connection or custom server.")
                                     } finally { imageLoading = false }
                                 }
                             }
-                        }, modifier = Modifier.fillMaxWidth(), enabled = imagePrompt.isNotBlank() && serverBaseUrl.isNotBlank() && !imageLoading,
+                        }, modifier = Modifier.fillMaxWidth(), enabled = imagePrompt.isNotBlank() && !imageLoading,
                             shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text(if (imageLoading) "Generating…" else "Generate image")
+                            Text(if (imageLoading) "Generating…" else if (serverBaseUrl.isBlank()) "Generate image online" else "Generate image")
                         }
                         Spacer(Modifier.height(10.dp))
                         Button(
@@ -578,6 +579,11 @@ private fun resolveServerImageUrl(base: String, returnedUrl: String): String {
     if (returnedUrl.startsWith("https://") || returnedUrl.startsWith("http://")) return returnedUrl
     if (!returnedUrl.startsWith("/")) throw IllegalStateException("Server returned an invalid image URL: " + returnedUrl.take(160))
     return cleanBase + returnedUrl
+}
+
+private fun buildAutomaticImageUrl(prompt: String, width: Int, height: Int): String {
+    val encodedPrompt = URLEncoder.encode(prompt, "UTF-8")
+    return "https://image.pollinations.ai/prompt/$encodedPrompt?width=$width&height=$height&model=flux&nologo=true"
 }
 
 private suspend fun generateImageOnServer(base: String, prompt: String, width: Int, height: Int): String = withContext(Dispatchers.IO) {
