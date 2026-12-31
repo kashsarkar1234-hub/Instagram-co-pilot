@@ -1,6 +1,7 @@
 package com.tte.instagramgrowthai
 
 import android.net.Uri
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,8 +42,10 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.DataOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONObject
 
 private val Bg = Color(0xFF080A12)
 private val Panel = Color(0xFF131725)
@@ -68,6 +73,8 @@ fun GrowthApp() {
     var caption by remember { mutableStateOf("Har frame ke peeche ek kahani hai. 🎬 Tumhara favourite moment kaunsa tha?") }
     var imagePrompt by remember { mutableStateOf("cinematic portrait of a young Indian filmmaker on a film set, moody lighting, teal and amber, premium editorial photography") }
     var imageQuality by remember { mutableStateOf("Fast") }
+    var imageApiKey by remember { mutableStateOf("") }
+    val context = LocalContext.current
     var imageStyle by remember { mutableStateOf("Realistic") }
     var selectedPhotoUri by remember { mutableStateOf<Uri?>(null) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> selectedPhotoUri = uri }
@@ -255,6 +262,11 @@ fun GrowthApp() {
                             placeholder = { Text("e.g. photorealistic portrait, natural skin texture, 50mm lens, soft window light…") },
                             shape = RoundedCornerShape(14.dp), colors = fieldColors())
                         Spacer(Modifier.height(12.dp))
+                        Text("IMAGE EDITING ACCESS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Spacer(Modifier.height(7.dp))
+                        OutlinedTextField(value = imageApiKey, onValueChange = { imageApiKey = it.trim() }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation(), placeholder = { Text("Pollinations API key (sk_…)") }, shape = RoundedCornerShape(14.dp), colors = fieldColors())
+                        Text("Photo editing uses Pollinations' authenticated image-edit endpoint. Get your own key from enter.pollinations.ai; usage may cost credits. The key is kept only in this screen's memory and is not saved by the app.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Spacer(Modifier.height(12.dp))
                         Text("IMAGE STYLE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
@@ -291,6 +303,32 @@ fun GrowthApp() {
                             Spacer(Modifier.width(8.dp))
                             Text(if (imageLoading) "Generating…" else "Generate image")
                         }
+                        Spacer(Modifier.height(10.dp))
+                        Button(
+                            onClick = {
+                                val source = selectedPhotoUri
+                                val editPrompt = imagePrompt.trim()
+                                if (source != null && imageApiKey.isNotBlank() && editPrompt.isNotBlank()) {
+                                    imageLoading = true
+                                    scope.launch {
+                                        try {
+                                            imageUrl = withContext(Dispatchers.IO) { editPhotoWithPollinations(context, source, editPrompt, imageApiKey) }
+                                        } catch (e: Exception) {
+                                            imageUrl = ""
+                                            assistantReply = "Photo edit failed: " + (e.message ?: "Check API key, internet and provider access.")
+                                        } finally { imageLoading = false }
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = selectedPhotoUri != null && imageApiKey.isNotBlank() && imagePrompt.isNotBlank() && !imageLoading,
+                            shape = RoundedCornerShape(15.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Pink)
+                        ) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (imageLoading) "Editing photo…" else "Edit uploaded photo")
+                        }
                         Spacer(Modifier.height(16.dp))
                         if (imageUrl.isNotBlank()) {
                             Text("GENERATED IMAGE", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
@@ -314,7 +352,7 @@ fun GrowthApp() {
                             ResultCard("REALISTIC PHOTO TIP", "Describe the subject, environment, lens, lighting, framing and expression. Example: photorealistic cinematic portrait of an Indian filmmaker in a real film set, 50mm lens, natural skin texture, soft key light, subtle film grain.")
                         }
                         Spacer(Modifier.height(12.dp))
-                        Text("This free endpoint is online and may have usage restrictions or outages. The photo picker currently lets you choose and preview a reference photo; true image-to-image editing requires a provider that accepts uploaded image data and is not connected in this build.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text("Text-to-image uses the free classic endpoint. True photo editing uses the authenticated Pollinations edit API and needs your own API key; model access, safety policies, speed and credits depend on the provider.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
                     "Insights" -> {
                         SectionTitle("Reel insights", "Enter your metrics for a quick engagement estimate.")
@@ -436,6 +474,56 @@ fun GrowthApp() {
     focusedBorderColor = Purple, unfocusedBorderColor = Color(0xFF34394A),
     focusedLabelColor = Purple, cursorColor = Purple
 )
+
+
+private suspend fun editPhotoWithPollinations(context: Context, uri: Uri, prompt: String, apiKey: String): String = withContext(Dispatchers.IO) {
+    val boundary = "GrowthAI-" + System.currentTimeMillis().toString()
+    val connection = (URL("https://gen.pollinations.ai/v1/images/edits").openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"
+        doOutput = true
+        connectTimeout = 20000
+        readTimeout = 180000
+        setRequestProperty("Authorization", "Bearer " + apiKey)
+        setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+        setRequestProperty("Accept", "application/json")
+        setRequestProperty("User-Agent", "InstagramGrowthAI/1.2 Android")
+    }
+    try {
+        DataOutputStream(connection.outputStream).use { out ->
+            fun field(name: String, value: String) {
+                out.writeBytes("--$boundary\r\n")
+                out.writeBytes("Content-Disposition: form-data; name=\"$name\"\r\n\r\n")
+                out.write(value.toByteArray(Charsets.UTF_8))
+                out.writeBytes("\r\n")
+            }
+            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+            val ext = mime.substringAfter("/", "jpeg").replace(Regex("[^A-Za-z0-9]"), "").ifBlank { "jpg" }
+            out.writeBytes("--$boundary\r\n")
+            out.writeBytes("Content-Disposition: form-data; name=\"image\"; filename=\"source.$ext\"\r\n")
+            out.writeBytes("Content-Type: $mime\r\n\r\n")
+            context.contentResolver.openInputStream(uri)?.use { input -> input.copyTo(out) }
+                ?: throw IllegalStateException("Could not read selected photo.")
+            out.writeBytes("\r\n")
+            field("prompt", prompt)
+            field("model", "black-forest-labs/flux.1-kontext-pro")
+            field("size", "1024x1024")
+            field("response_format", "url")
+            out.writeBytes("--$boundary--\r\n")
+            out.flush()
+        }
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) {
+            val detail = try { JSONObject(body).optString("error", body) } catch (_: Exception) { body }
+            throw IllegalStateException("HTTP $code: " + detail.take(250))
+        }
+        val data = JSONObject(body).optJSONArray("data")
+        val result = data?.optJSONObject(0)?.optString("url").orEmpty()
+        if (result.isBlank() || result == "null") throw IllegalStateException("Provider returned no image URL.")
+        result
+    } finally { connection.disconnect() }
+}
 
 private suspend fun askFreeAi(prompt: String): String = withContext(Dispatchers.IO) {
     val url = URL("https://text.pollinations.ai/" + Uri.encode(prompt) + "?model=openai&seed=42")
