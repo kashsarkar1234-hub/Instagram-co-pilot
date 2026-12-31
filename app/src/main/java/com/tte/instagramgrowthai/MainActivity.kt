@@ -356,7 +356,7 @@ fun GrowthApp() {
                             Text(if (aiBusy) "Thinking…" else "Ask powerful AI coach")
                         }
                         Spacer(Modifier.height(14.dp))
-                        Text("This coach uses built-in guidance and is not yet connected to a large cloud AI model or voice input/output.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text("Cloud AI uses a free third-party endpoint when available. It may be slow, change limits or go offline; this is not unlimited guaranteed service. Voice input/output is not included yet.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
                 }
                 Spacer(Modifier.height(24.dp))
