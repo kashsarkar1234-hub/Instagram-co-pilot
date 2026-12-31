@@ -306,6 +306,61 @@ fun GrowthApp() {
                         Spacer(Modifier.height(12.dp))
                         Text("Free online image endpoint; requires internet. No unlimited quota or uptime guarantee. Avoid entering private or sensitive information in prompts.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
+                    "Image" -> {
+                        SectionTitle("AI Image Studio", "Create poster concepts, reel thumbnails and cinematic visuals.")
+                        Text("Describe the image", color = Muted, fontSize = 12.sp)
+                        OutlinedTextField(
+                            value = imagePrompt,
+                            onValueChange = { imagePrompt = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 3,
+                            placeholder = { Text("Describe the image you want…") },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = fieldColors()
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Button(
+                            onClick = {
+                                val prompt = imagePrompt.trim()
+                                if (prompt.isNotBlank()) {
+                                    imageLoading = true
+                                    imageUrl = "https://image.pollinations.ai/prompt/" + Uri.encode(prompt + ", premium cinematic composition, detailed lighting, high quality, no text") + "?width=1024&height=1024&model=flux&nologo=true&seed=" + System.currentTimeMillis()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = imagePrompt.isNotBlank(),
+                            shape = RoundedCornerShape(15.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                        ) {
+                            Icon(Icons.Default.Image, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Generate image")
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        if (imageUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = imageUrl,
+                                contentDescription = "AI generated image",
+                                modifier = Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(22.dp)),
+                                onLoading = { imageLoading = true },
+                                onSuccess = { imageLoading = false },
+                                onError = { imageLoading = false }
+                            )
+                            if (imageLoading) {
+                                Spacer(Modifier.height(10.dp))
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Purple)
+                                Text("Generating/loading image…", color = Muted, fontSize = 12.sp)
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            OutlinedButton(onClick = { tab = "Create"; topic = "Create a reel inspired by this visual: " + imagePrompt }) {
+                                Text("Build a reel around this visual")
+                            }
+                        } else {
+                            ResultCard("IMAGE PROMPT TIP", "For stronger visuals, describe subject + location + lighting + camera angle + mood + aspect ratio. Example: cinematic psychological thriller poster, lone silhouette on a bed, stark white room, deep shadows, minimalist composition.")
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Text("Free third-party image endpoint; availability, speed and usage limits may change. Generated images require internet. Avoid including private information in prompts.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                    }
                     "Insights" -> {
                         SectionTitle("Reel insights", "Enter your metrics for a quick engagement estimate.")
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
