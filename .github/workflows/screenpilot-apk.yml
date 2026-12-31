@@ -5,6 +5,9 @@ on:
     paths:
       - 'screenpilot/**'
       - '.github/workflows/screenpilot-apk.yml'
+permissions:
+  contents: write
+  actions: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,11 +20,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Verify Gradle
+        run: gradle --version
       - name: Build debug APK
         working-directory: screenpilot
         run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
           name: screenpilot-debug-apk
           path: screenpilot/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: screenpilot-v0.1.0
+          name: ScreenPilot AI v0.1.0 (Debug)
+          body: |
+            Debug build of ScreenPilot AI Android prototype.
+            Install only if you trust this app. Accessibility access must be enabled manually.
+            This is a prototype; it does not include a connected LLM or full visual AI agent.
+          files: screenpilot/app/build/outputs/apk/debug/app-debug.apk
+          overwrite_files: true
