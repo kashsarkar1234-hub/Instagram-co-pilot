@@ -22,6 +22,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Check game JavaScript syntax
+        run: |
+          node -e "const fs=require('fs');const html=fs.readFileSync('games/neon-city/index.html','utf8');const match=html.match(/<script>([\\s\\S]*?)<\\/script>/i);if(!match)throw new Error('Inline game script not found');fs.writeFileSync('/tmp/neon-city-check.js',match[1]);"
+          node --check /tmp/neon-city-check.js
+          test -f games/neon-city/manifest.webmanifest
+          test -f games/neon-city/sw.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload game site
