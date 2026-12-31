@@ -3,7 +3,9 @@ package com.tte.instagramgrowthai
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent\nimport androidx.activity.compose.rememberLauncherForActivityResult\nimport androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -65,7 +67,10 @@ fun GrowthApp() {
     var hook by remember { mutableStateOf("Ruko… iska ending tumne expect nahi kiya hoga.") }
     var caption by remember { mutableStateOf("Har frame ke peeche ek kahani hai. 🎬 Tumhara favourite moment kaunsa tha?") }
     var imagePrompt by remember { mutableStateOf("cinematic portrait of a young Indian filmmaker on a film set, moody lighting, teal and amber, premium editorial photography") }
-    var imageQuality by remember { mutableStateOf("Fast") }\n    var imageStyle by remember { mutableStateOf("Realistic") }\n    var selectedPhotoUri by remember { mutableStateOf<Uri?>(null) }\n    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> selectedPhotoUri = uri }
+    var imageQuality by remember { mutableStateOf("Fast") }
+    var imageStyle by remember { mutableStateOf("Realistic") }
+    var selectedPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> selectedPhotoUri = uri }
     var imageUrl by remember { mutableStateOf("") }
     var imageLoading by remember { mutableStateOf(false) }
     var views by remember { mutableStateOf("") }
