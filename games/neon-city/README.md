@@ -1,38 +1,24 @@
-# Neon City: After Hours
+# Neon City: After Hours — 3D Survival Shooter
 
-**TTE Interactive · Free browser game · Mobile-friendly · Offline-ready PWA**
+**TTE Interactive · Three.js WebGL · Android WebView wrapper · Mobile controls**
 
-A neon-styled 2D top-down action-survival game. The project uses HTML5 Canvas and vanilla JavaScript; it does not require a paid engine, external game assets, a login, or a runtime server.
+A lightweight, procedural 3D arena-survival shooter. The scene is built from geometry at runtime (neon city blocks, roads, combat rig, drones, projectiles and pickups) so the repo does not need large binary art packs. Three.js is loaded from jsDelivr, so the first launch needs an internet connection.
 
-## Play it
+## Gameplay
+- Third-person follow camera and a real WebGL 3D scene
+- Touch joystick, FIRE and DASH controls; keyboard WASD/arrows and Space on desktop
+- Auto-target combat, enemy projectiles, elites, boss-style enemies, XP and upgrades
+- Health pickups, credits, increasing difficulty and saved best run where browser storage is available
+- Mobile rendering capped at 1.35× device pixel ratio and no real-time shadow maps to help mid-range phones
 
-- **GitHub preview:** open [index.html](./index.html) and use GitHub's **Raw** view only for source—not gameplay. GitHub does not execute HTML in the code viewer.
-- **Run locally:** download this folder (or the repository ZIP), extract it, and open `index.html` in a modern browser. The core game runs directly from the file.
-- **Install on Android:** host the folder on HTTPS (GitHub Pages works after the workflow is enabled), open the game URL in Chrome, then choose **Install app** / **Add to Home screen**. The install prompt is browser-dependent.
-- **Offline:** after the hosted game has loaded once and the service worker has cached its files, it is designed to launch offline.
+## Run
+Open `index.html` from a local web server or host this folder on HTTPS. For Android, build the project in `android/` using the GitHub Actions workflow. The APK wrapper requires internet access to download the Three.js module at launch. This build is not offline-first while the engine is hosted remotely.
 
 ## Controls
+- **Move:** left on-screen joystick, or WASD / arrow keys
+- **Fire:** hold FIRE, or Space
+- **Dash:** DASH button, or Shift
+- **Upgrade:** choose one of the three upgrades after a level-up / boss reward
 
-| Action | Desktop | Touch |
-|---|---|---|
-| Move | WASD / arrow keys | Left virtual joystick |
-| Fire | Mouse click or Space | FIRE button |
-| Dash | Shift | DASH button |
-
-## Current gameplay
-
-- Neon city map with camera follow and glowing visual effects
-- Multiple enemy types, progressively harder sectors and a Warden boss fight every fifth sector
-- Auto-targeting when not aiming with the mouse
-- Shooting, health, dash, XP, credits, level-ups and energy drops
-- Responsive touch controls for phones
-- PWA manifest, app icon and service-worker cache for offline launch
-- Best-kill score saved locally in the browser when storage is available
-
-## Deploy with GitHub Pages
-
-The repository includes `.github/workflows/deploy-neon-city.yml`. Merge this branch into the repository's default branch, then in **Settings → Pages** choose **GitHub Actions** as the build/deployment source. The workflow uploads `games/neon-city` as the Pages site. You can also run it manually from **Actions** after the workflow exists on the default branch.
-
-## Project status / honest scope
-
-This is a **2D browser game**, not a realistic 3D game and not an APK. It has not yet been verified through a full browser/device QA pass. Before calling it release-ready, test desktop keyboard/mouse, Android touch controls, offline launch, screen rotations, and performance on the target phone. An APK would require a separate Android wrapper/build step.
+## Build / testing status
+GitHub Actions builds the Android debug APK. A successful Gradle build verifies packaging, not real-device frame rate or full gameplay. Test on the target Android phone and keep the device in landscape for the intended layout. This is a stylized low-poly 3D arcade game, not photorealistic AAA graphics.
