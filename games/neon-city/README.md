@@ -1,18 +1,37 @@
 # Neon City: After Hours
 
-A lightweight, single-file browser action-adventure prototype. No external libraries or assets are required.
+**TTE Interactive · Free browser game · Mobile-friendly · Offline-ready PWA**
 
-## Play locally
-1. Open `index.html` in a modern browser.
-2. Tap **ENTER THE CITY**.
-3. Desktop: WASD / arrow keys to move, mouse click or Space to fire, Shift to dash.
-4. Mobile: left joystick, FIRE and DASH controls.
+A neon-styled 2D top-down action-survival game. The project uses HTML5 Canvas and vanilla JavaScript; it does not require a paid engine, external game assets, a login, or a runtime server.
 
-## Gameplay
-- Neon city blocks, waves of enemies and three enemy types
-- Shooting, health, XP, credits and level progression
-- Collectible energy shards
-- Keyboard, mouse and mobile touch controls
+## Play it
 
-## Scope
-This is a 2D canvas prototype, not a photorealistic 3D title or Android APK. It has been committed to the `game/neon-city-prototype` branch of the connected repository. It should be tested in a browser before treating it as release-ready.
+- **GitHub preview:** open [index.html](./index.html) and use GitHub's **Raw** view only for source—not gameplay. GitHub does not execute HTML in the code viewer.
+- **Run locally:** download this folder (or the repository ZIP), extract it, and open `index.html` in a modern browser. The core game runs directly from the file.
+- **Install on Android:** host the folder on HTTPS (GitHub Pages works after the workflow is enabled), open the game URL in Chrome, then choose **Install app** / **Add to Home screen**. The install prompt is browser-dependent.
+- **Offline:** after the hosted game has loaded once and the service worker has cached its files, it is designed to launch offline.
+
+## Controls
+
+| Action | Desktop | Touch |
+|---|---|---|
+| Move | WASD / arrow keys | Left virtual joystick |
+| Fire | Mouse click or Space | FIRE button |
+| Dash | Shift | DASH button |
+
+## Current gameplay
+
+- Neon city map with camera follow and glowing visual effects
+- Multiple enemy types and progressively harder sectors
+- Auto-targeting when not aiming with the mouse
+- Shooting, health, dash, XP, credits, level-ups and energy drops
+- Responsive touch controls for phones
+- PWA manifest, app icon and service-worker cache for offline launch
+
+## Deploy with GitHub Pages
+
+The repository includes `.github/workflows/deploy-neon-city.yml`. Merge this branch into the repository's default branch, then in **Settings → Pages** choose **GitHub Actions** as the build/deployment source. The workflow uploads `games/neon-city` as the Pages site. You can also run it manually from **Actions** after the workflow exists on the default branch.
+
+## Project status / honest scope
+
+This is a **2D browser game**, not a realistic 3D game and not an APK. It has not yet been verified through a full browser/device QA pass. Before calling it release-ready, test desktop keyboard/mouse, Android touch controls, offline launch, screen rotations, and performance on the target phone. An APK would require a separate Android wrapper/build step.
