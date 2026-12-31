@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -119,7 +120,7 @@ fun GrowthApp() {
                         Modifier.size(46.dp).clip(RoundedCornerShape(16.dp))
                             .background(Brush.linearGradient(listOf(Purple, Pink))),
                         contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Default.Movie, contentDescription = null, tint = Color.White, modifier = Modifier.size(25.dp)) }
+                    ) { androidx.compose.foundation.Image(painter = painterResource(id = R.drawable.ic_growth_logo), contentDescription = "Instagram Growth AI logo", modifier = Modifier.fillMaxSize()) }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("CREATOR OS  /  BETA", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
