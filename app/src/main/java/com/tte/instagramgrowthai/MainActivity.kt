@@ -3,7 +3,7 @@ package com.tte.instagramgrowthai
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
+import androidx.activity.compose.setContent\nimport androidx.activity.compose.rememberLauncherForActivityResult\nimport androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -27,7 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,7 +65,7 @@ fun GrowthApp() {
     var hook by remember { mutableStateOf("Ruko… iska ending tumne expect nahi kiya hoga.") }
     var caption by remember { mutableStateOf("Har frame ke peeche ek kahani hai. 🎬 Tumhara favourite moment kaunsa tha?") }
     var imagePrompt by remember { mutableStateOf("cinematic portrait of a young Indian filmmaker on a film set, moody lighting, teal and amber, premium editorial photography") }
-    var imageQuality by remember { mutableStateOf("Fast") }
+    var imageQuality by remember { mutableStateOf("Fast") }\n    var imageStyle by remember { mutableStateOf("Realistic") }\n    var selectedPhotoUri by remember { mutableStateOf<Uri?>(null) }\n    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> selectedPhotoUri = uri }
     var imageUrl by remember { mutableStateOf("") }
     var imageLoading by remember { mutableStateOf(false) }
     var views by remember { mutableStateOf("") }
@@ -228,76 +228,77 @@ fun GrowthApp() {
                         }
                     }
                     "Image" -> {
-                        SectionTitle("AI Image Studio", "Create visual concepts for posters, covers and thumbnails.")
-                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel2).padding(16.dp)) {
-                            Column {
-                                Text("PROMPT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                                Spacer(Modifier.height(8.dp))
-                                OutlinedTextField(value = imagePrompt, onValueChange = { imagePrompt = it }, modifier = Modifier.fillMaxWidth(), minLines = 4, placeholder = { Text("Describe the image you want…") }, shape = RoundedCornerShape(14.dp), colors = fieldColors())
-                                Spacer(Modifier.height(12.dp))
-                                Text("GENERATION SPEED", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                                Spacer(Modifier.height(8.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(selected = imageQuality == "Fast", onClick = { imageQuality = "Fast" }, label = { Text("Fast · 768px") })
-                                    FilterChip(selected = imageQuality == "HD", onClick = { imageQuality = "HD" }, label = { Text("HD · 1024px") })
-                                }
-                                Spacer(Modifier.height(10.dp))
-                                Text("STYLE PRESETS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                                Spacer(Modifier.height(8.dp))
-                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf("Cinematic", "Anime", "Photoreal", "Film poster", "Dark mystery").forEach { style ->
-                                        AssistChip(onClick = {
-                                            imagePrompt = when (style) {
-                                                "Cinematic" -> "cinematic composition, anamorphic lens, atmospheric lighting, " + imagePrompt
-                                                "Anime" -> "high quality anime illustration, expressive composition, " + imagePrompt
-                                                "Photoreal" -> "photorealistic photography, natural skin texture, " + imagePrompt
-                                                "Film poster" -> "premium cinematic film poster composition, dramatic key art, no text, " + imagePrompt
-                                                else -> "dark mystery atmosphere, deep shadows, volumetric light, " + imagePrompt
-                                            }
-                                        }, label = { Text(style) })
-                                    }
-                                }
-                                Spacer(Modifier.height(14.dp))
-                                Button(
-                                    onClick = {
-                                        val p = imagePrompt.trim()
-                                        if (p.isNotBlank()) {
-                                            imageLoading = true
-                                            val width = if (imageQuality == "HD") 1024 else 768
-                                            val height = 1024
-                                            val enhancedPrompt = p + ", professional image composition, coherent anatomy, detailed textures, cinematic lighting, high quality, no watermark"
-                                            imageUrl = "https://image.pollinations.ai/prompt/" + Uri.encode(enhancedPrompt) + "?width=" + width + "&height=" + height + "&model=flux&nologo=true&seed=" + System.currentTimeMillis().toString().takeLast(6)
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(15.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Purple)
-                                ) {
-                                    Icon(Icons.Default.AutoAwesome, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Generate image · Free provider")
-                                }
+                        SectionTitle("AI Image Studio", "Create realistic photos, cinematic posters and thumbnails.")
+                        Text("PHOTO REFERENCE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(onClick = { photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                            Icon(Icons.Default.Image, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (selectedPhotoUri == null) "Choose a photo from phone" else "Change selected photo")
+                        }
+                        if (selectedPhotoUri != null) {
+                            Spacer(Modifier.height(8.dp))
+                            AsyncImage(model = selectedPhotoUri, contentDescription = "Selected reference photo", contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(18.dp)))
+                            Text("Photo selected. The current free provider supports text-to-image only; it cannot yet apply edits to this local photo. Don't mistake a new generation for an edit of your original.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                            TextButton(onClick = { selectedPhotoUri = null }) { Text("Remove photo") }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Text("DESCRIBE YOUR IMAGE OR EDIT IDEA", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(value = imagePrompt, onValueChange = { imagePrompt = it }, modifier = Modifier.fillMaxWidth(), minLines = 4,
+                            placeholder = { Text("e.g. photorealistic portrait, natural skin texture, 50mm lens, soft window light…") },
+                            shape = RoundedCornerShape(14.dp), colors = fieldColors())
+                        Spacer(Modifier.height(12.dp))
+                        Text("IMAGE STYLE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                            listOf("Realistic", "Cinematic", "Anime", "Film poster", "Dark mystery").forEach { style ->
+                                FilterChip(selected = imageStyle == style, onClick = { imageStyle = style }, label = { Text(style) })
                             }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Text("RESOLUTION", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = imageQuality == "Fast", onClick = { imageQuality = "Fast" }, label = { Text("Fast · 768px") })
+                            FilterChip(selected = imageQuality == "HD", onClick = { imageQuality = "HD" }, label = { Text("HD · 1024px") })
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Button(onClick = {
+                            val p = imagePrompt.trim()
+                            if (p.isNotBlank()) {
+                                imageLoading = true
+                                val dimension = if (imageQuality == "HD") 1024 else 768
+                                val stylePrompt = when (imageStyle) {
+                                    "Realistic" -> "photorealistic real-world photography, natural skin pores and texture, physically accurate lighting, realistic lens depth of field, lifelike details, "
+                                    "Cinematic" -> "cinematic live-action film still, anamorphic lens, dramatic practical lighting, "
+                                    "Anime" -> "high-quality anime illustration, expressive composition, "
+                                    "Film poster" -> "premium cinematic film poster composition, dramatic key art, no typography, "
+                                    else -> "dark psychological mystery atmosphere, deep shadows, volumetric light, "
+                                }
+                                val enhancedPrompt = stylePrompt + p + ", professional composition, coherent anatomy, detailed textures, high quality, no watermark"
+                                imageUrl = "https://image.pollinations.ai/prompt/" + Uri.encode(enhancedPrompt) + "?width=" + dimension + "&height=" + dimension + "&model=flux&nologo=true&seed=" + System.currentTimeMillis()
+                            }
+                        }, modifier = Modifier.fillMaxWidth(), enabled = imagePrompt.isNotBlank() && !imageLoading,
+                            shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (imageLoading) "Generating…" else "Generate image")
                         }
                         Spacer(Modifier.height(16.dp))
                         if (imageUrl.isNotBlank()) {
-                            Text("YOUR GENERATION", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                            Text("GENERATED IMAGE", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(8.dp))
-                            AsyncImage(
-                                model = imageUrl,
-                                contentDescription = "AI generated image",
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 500.dp).clip(RoundedCornerShape(22.dp)),
-                                onLoading = { imageLoading = true },
-                                onSuccess = { imageLoading = false },
-                                onError = { imageLoading = false }
-                            )
+                            AsyncImage(model = imageUrl, contentDescription = "AI generated image", contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 500.dp).clip(RoundedCornerShape(20.dp)),
+                                onLoading = { imageLoading = true }, onSuccess = { imageLoading = false }, onError = { imageLoading = false })
                             if (imageLoading) {
-                                Spacer(Modifier.height(12.dp))
+                                Spacer(Modifier.height(10.dp))
                                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Purple)
-                                Text("Generating/loading image… free service can take a little while.", color = Muted, fontSize = 12.sp)
+                                Text("Generating/loading image… provider speed varies.", color = Muted, fontSize = 12.sp)
                             } else {
                                 Spacer(Modifier.height(10.dp))
-                                Text("If the image fails to load, try again or shorten the prompt. Provider availability may vary.", color = Muted, fontSize = 11.sp)
                                 OutlinedButton(onClick = { imageUrl = ""; imageLoading = false }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                                     Icon(Icons.Default.Refresh, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
@@ -305,81 +306,10 @@ fun GrowthApp() {
                                 }
                             }
                         } else {
-                            Box(Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFF24203B), Panel))), contentAlignment = Alignment.Center) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.Image, contentDescription = null, tint = Purple, modifier = Modifier.size(42.dp))
-                                    Spacer(Modifier.height(10.dp))
-                                    Text("Your next visual starts here", fontWeight = FontWeight.Bold)
-                                    Text("Describe it above and generate", color = Muted, fontSize = 12.sp)
-                                }
-                            }
+                            ResultCard("REALISTIC PHOTO TIP", "Describe the subject, environment, lens, lighting, framing and expression. Example: photorealistic cinematic portrait of an Indian filmmaker in a real film set, 50mm lens, natural skin texture, soft key light, subtle film grain.")
                         }
                         Spacer(Modifier.height(12.dp))
-                        Text("Free online image endpoint; requires internet. No unlimited quota or uptime guarantee. Avoid entering private or sensitive information in prompts.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
-                    }
-                    "Image" -> {
-                        SectionTitle("AI Image Studio", "Create poster concepts, reel thumbnails and cinematic visuals.")
-                        Text("Describe the image", color = Muted, fontSize = 12.sp)
-                        OutlinedTextField(
-                            value = imagePrompt,
-                            onValueChange = { imagePrompt = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 3,
-                            placeholder = { Text("Describe the image you want…") },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = fieldColors()
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text("GENERATION SPEED", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = imageQuality == "Fast", onClick = { imageQuality = "Fast" }, label = { Text("Fast · 768px") })
-                            FilterChip(selected = imageQuality == "HD", onClick = { imageQuality = "HD" }, label = { Text("HD · 1024px") })
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Button(
-                            onClick = {
-                                val prompt = imagePrompt.trim()
-                                if (prompt.isNotBlank()) {
-                                    imageLoading = true
-                                    val dimension = if (imageQuality == "HD") 1024 else 768
-                                    val enhancedPrompt = prompt + ", premium cinematic composition, detailed lighting, realistic textures, coherent anatomy, high quality, no text, no watermark"
-                                    imageUrl = "https://image.pollinations.ai/prompt/" + Uri.encode(enhancedPrompt) + "?width=" + dimension + "&height=" + dimension + "&model=flux&nologo=true&seed=" + System.currentTimeMillis()
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = imagePrompt.isNotBlank(),
-                            shape = RoundedCornerShape(15.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Purple)
-                        ) {
-                            Icon(Icons.Default.Image, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Generate image")
-                        }
-                        Spacer(Modifier.height(16.dp))
-                        if (imageUrl.isNotBlank()) {
-                            AsyncImage(
-                                model = imageUrl,
-                                contentDescription = "AI generated image",
-                                modifier = Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(22.dp)),
-                                onLoading = { imageLoading = true },
-                                onSuccess = { imageLoading = false },
-                                onError = { imageLoading = false }
-                            )
-                            if (imageLoading) {
-                                Spacer(Modifier.height(10.dp))
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Purple)
-                                Text("Generating/loading image…", color = Muted, fontSize = 12.sp)
-                            }
-                            Spacer(Modifier.height(10.dp))
-                            OutlinedButton(onClick = { tab = "Create"; topic = "Create a reel inspired by this visual: " + imagePrompt }) {
-                                Text("Build a reel around this visual")
-                            }
-                        } else {
-                            ResultCard("IMAGE PROMPT TIP", "For stronger visuals, describe subject + location + lighting + camera angle + mood + aspect ratio. Example: cinematic psychological thriller poster, lone silhouette on a bed, stark white room, deep shadows, minimalist composition.")
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Text("Free third-party image endpoint; availability, speed and usage limits may change. Generated images require internet. Avoid including private information in prompts.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text("This free endpoint is online and may have usage restrictions or outages. The photo picker currently lets you choose and preview a reference photo; true image-to-image editing requires a provider that accepts uploaded image data and is not connected in this build.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
                     "Insights" -> {
                         SectionTitle("Reel insights", "Enter your metrics for a quick engagement estimate.")
