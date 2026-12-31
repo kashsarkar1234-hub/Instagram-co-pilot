@@ -2,7 +2,7 @@
 
 **TTE Interactive · Three.js WebGL · Android WebView wrapper · Mobile controls**
 
-A lightweight, procedural 3D arena-survival shooter. The scene is built from geometry at runtime (neon city blocks, roads, combat rig, drones, projectiles and pickups) so the repo does not need large binary art packs. Three.js is loaded from jsDelivr, so the first launch needs an internet connection.
+A lightweight, procedural 3D arena-survival shooter. The scene is built from geometry at runtime (neon city blocks, roads, combat rig, drones, projectiles and pickups) so the repo does not need large binary art packs. The browser preview loads Three.js from jsDelivr and needs internet. The Android build downloads Three.js during CI and bundles it inside the APK, so gameplay itself can run offline.
 
 ## Gameplay
 - Third-person follow camera and a real WebGL 3D scene
